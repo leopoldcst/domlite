@@ -19,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="https://leopoldcst.github.io/domlite/">Website</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#domlite-vs-playwright-mcp-and-agent-browser">Benchmarks</a> ·
