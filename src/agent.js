@@ -171,7 +171,9 @@
     performance.now = function () { return pageNow(); };
     // Avance de l'horloge (≥ 0) ajoutée à l'heure réelle : Date.now reste entier et ne recule jamais.
     let last = 0;
-    const dnow = () => { const v = oDN() + Math.round(pageNow() - oPN()); if (v > last) last = v; return last; };
+    // Avance arrondie au-dessus : `Date.now()` est arrondi en dessous ; arrondir l'avance au plus proche
+    // pouvait montrer 399 ms écoulées à un timer de 400 ms (impossible dans un vrai navigateur), 2 % des fois.
+    const dnow = () => { const v = oDN() + Math.ceil(pageNow() - oPN()); if (v > last) last = v; return last; };
     Date.now = function () { return dnow(); };
     const ODate = Date;
     W.Date = new Proxy(ODate, {

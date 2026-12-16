@@ -87,7 +87,7 @@ CASES = [
      ['"Ouvert cliqué"', '"Fermé cliqué"', '"Cadre cliqué"', '"Champ du cadre" = "b"'], []),
     ("timer court avancé", "timers.html", ['click "Court"', "eval o.textContent"], ['"fait-300"'], []),
     ("eval après une requête", "timers.html", ['click "Réseau"', "eval o.textContent"], ['"réseau lent"'], []),
-    ("horloge de la page cohérente", "undo.html", ['click "Horloge"', "eval (([, a, b, c]) => a >= 399 && a <= 410 && b >= 400 && b <= 410 && c == 'true')(o.textContent.match(/écart (\\d+) \\/ (\\d+) \\/ (\\w+)/))"], ['→ "true"'], []),
+    ("horloge de la page cohérente", "undo.html", ['click "Horloge"', "eval (([, a, b, c]) => a >= 400 && a <= 410 && b >= 400 && b <= 410 && c == 'true')(o.textContent.match(/écart (\\d+) \\/ (\\d+) \\/ (\\w+)/))"], ['→ "true"'], []),
     ("chaîne de timers", "undo.html", ['click "Chaîne"', "eval o.textContent.match(/chaîne (\\d+) (\\d+)/).slice(1).every((x, i) => Math.abs(x - [200, 300][i]) <= 2)"], ['→ "true"'], []),
     ("rendu différé après réseau", "undo.html", ['click "Debounce réseau"', "eval o.textContent"], ['"rendu lent"'], []),
     ("annuler dans le même lot", "undo.html", ['click "Supprimer"', 'click "Annuler"', "eval o.textContent"], ['"restauré"'], []),

@@ -592,3 +592,16 @@ wait applied to pages that are empty by nature). Fixed: the wait only applies to
 `cargo test` 4/4. During this run another session committed to the repository (`v0.1.1`: `install.sh`, a hidden
 `unzip` subcommand in `src/main.rs`, Chromium lookup in `src/browser.rs`) — no engine code; the changes described
 in these passes are not committed.
+
+**Third run of the criterion.** Replaying it on the binary above failed once more, usefully: the page-clock trap
+case failed 1 time in 3. Repeated 100 times, a 400 ms timer saw `Date.now()` advance by only **399 ms** in 2 % of
+runs (`new Date() - t0 >= 400` false) — impossible in a real browser, where `Date.now()` is floored and timers never
+fire early. Cause: the virtual clock added its advance rounded to the nearest millisecond. Fixed (rounded up); the
+trap case now requires ≥ 400 ms. The real-page slow answers of that run (6–11 s) were all clicks that left for
+GitHub or saucelabs.com; the same click navigation measured afterwards took 1.0–1.6 s and a plain `goto` to GitHub
+once took 4.2 s: GitHub's latency under hundreds of requests, not domlite.
+
+**Final result, binary unchanged from start to end of the run (md5 checked):** `bench/pieges.py` 45/45 three times,
+the clock case 100/100, `bench/tasks.py` 10/10, `cargo test` 4/4, `bench/fuzz.py` seeds 100–109 **2,400/2,400
+episodes with no discrepancy**. The bounded criterion is met. That says what it says: no defect found by these
+tests on these pages — not that none exists.
