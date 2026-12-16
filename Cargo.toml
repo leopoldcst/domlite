@@ -2,6 +2,8 @@
 name = "domlite"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/leopoldcst/domlite"
 description = "Moteur de navigation rapide pour agents IA : index sémantique du DOM, diffs MutationObserver, actions groupées, filtrage des ressources."
 
 [dependencies]

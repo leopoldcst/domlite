@@ -17,6 +17,10 @@ screenshot, the agent gets a **compact index of the interactive elements, groupe
 what changed**. It targets elements **by their label**, chains actions and pages in **the same call**, and
 domlite waits for **exactly** the end of the page's reaction, with no fixed delay.
 
+<p align="center">
+  <img src="assets/demo-wikipedia.gif" alt="An AI agent walks through Wikipedia (Rust → Mozilla → Firefox) in a single domlite call" width="900">
+</p>
+
 One call, five actions: search, pick a category, tick a box, apply the filters
 (the demo shop page is in French, so the labels are too):
 
@@ -102,6 +106,25 @@ claude mcp add domlite -- "$PWD/target/release/domlite" mcp
 
 Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`, then the `PATH`
 (`npx playwright install chromium` installs one).
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant A as AI agent (Claude Code, any MCP client)
+    participant D as domlite (Rust)
+    participant C as Chromium + agent.js
+    A->>D: act [goto, fill, press, click, click, text]  (1 call)
+    loop each action
+        D->>C: run it (direct click, fill… via CDP)
+        C-->>D: done when the page has reacted (navigation, DOM quiet, fetch/XHR, timers)
+    end
+    C-->>D: only what changed (MutationObserver)
+    D-->>A: ✓ 6/6 actions + compact index: [id] role "label", grouped by area
+```
+
+The model pays one round trip for the whole task, and reads a few thousand characters instead of the DOM
+or a screenshot.
 
 ## Architecture
 
@@ -292,3 +315,7 @@ after a delay, alerts, sorted table, frames, multi-hop Wikipedia), **10/10 in on
 
 domlite's messages to the agent (`liens :`, `proches :`, `désactivé`, `nouvel ordre`…) are short French
 words, chosen to keep each response compact. Models read them without trouble.
+
+## License
+
+[MIT](LICENSE): free for any use, commercial included.
