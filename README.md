@@ -104,6 +104,16 @@ cargo build --release
 claude mcp add domlite -- "$PWD/target/release/domlite" mcp
 ```
 
+Or with Docker (Chromium included, nothing else to install):
+
+```bash
+docker build -t domlite https://github.com/leopoldcst/domlite.git
+```
+
+```bash
+claude mcp add domlite -- docker run -i --rm domlite
+```
+
 Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`, then the `PATH`
 (`npx playwright install chromium` installs one).
 

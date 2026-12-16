@@ -1,0 +1,7 @@
+target/
+.git/
+assets/
+bench/
+demo/
+*.md
+!README.md
