@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>Nav</title>
+<a href="p2.html">Aller page 2</a>
+<button onclick="location.href='p2.html'">Saut sync</button>
+<button onclick="setTimeout(()=>location.href='p2.html',0)">Saut async</button>
+<button onclick="setTimeout(()=>location.href='p2.html',700)">Saut lent</button>
+<form action="p2.html" method="get"><input name="q" aria-label="Requête"><button>Envoyer</button></form>
+<button onclick="history.pushState({},'', '#x'); document.getElementById('o').textContent='pushed'">Push</button>
+<div id=o></div>

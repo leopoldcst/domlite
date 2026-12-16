@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><title>Shadow</title>
+<div id=h1></div><div id=h2></div>
+<iframe src="frame.html" title="cadre"></iframe>
+<script>
+const a=document.getElementById('h1').attachShadow({mode:'open'});a.innerHTML='<button onclick="this.textContent=\'Ouvert cliqué\'">Bouton ouvert</button><input aria-label="Champ ombre">';
+const b=document.getElementById('h2').attachShadow({mode:'closed'});b.innerHTML='<button onclick="this.textContent=\'Fermé cliqué\'">Bouton fermé</button>';
+</script>

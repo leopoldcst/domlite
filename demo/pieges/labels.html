@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><title>Libellés</title>
+<button onclick="log('tout')">Supprimer tout</button>
+<button onclick="log('un')">Supprimer</button>
+<button style="display:none" onclick="log('cache')">Valider</button>
+<button onclick="log('visible')">Valider</button>
+<button onclick="log('panier')">Ajouter au panier</button>
+<button onclick="log('ajouter')">Ajouter</button>
+<button disabled onclick="log('dis')">Bloqué</button>
+<div role="button" tabindex=0 onclick="log('divbtn')">Div bouton</div>
+<span onclick="log('span')">Onglet B</span>
+<button aria-label="Fermer la fenêtre" onclick="log('x')">×</button>
+<button onclick="log('apos')">L'été « chaud »</button>
+<button onclick="log('quote')">Il dit "oui"</button>
+<ul><li>Pomme <button onclick="log('del-pomme')">Retirer</button></li><li>Poire <button onclick="log('del-poire')">Retirer</button></li></ul>
+<pre id=log></pre>
+<script>function log(x){document.getElementById('log').textContent+=x+';'}</script>

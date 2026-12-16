@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><title>Formulaires</title>
+<label for=s>Pays</label><select id=s><option value="fr">France</option><option value="de">Allemagne</option><option value="be">Belgique</option></select>
+<select aria-label="Langues" multiple id=m><option>fr</option><option>en</option><option>de</option></select>
+<label><input type=radio name=t value=a> Petit</label><label><input type=radio name=t value=b> Grand</label>
+<span id=lb>Accepter les CGU</span><input type=checkbox aria-labelledby=lb id=c>
+<textarea aria-label="Message"></textarea>
+<div contenteditable aria-label="Éditeur" id=ed></div>
+<input type=number aria-label="Quantité" value=1>
+<input type=date aria-label="Date">
+<input type=range aria-label="Volume" min=0 max=10 value=5>
+<input aria-label="Email" type=email required>
+<input aria-label="Désactivé" disabled value="x">
+<input aria-label="Lecture seule" readonly value="ro">
+<input aria-label="Tardif" id=tard disabled><button onclick="setTimeout(()=>document.getElementById('tard').disabled=false,300)">Activer</button>
+<script>
+let ev=[];document.addEventListener('input',e=>ev.push('input:'+(e.target.id||e.target.tagName)));document.addEventListener('change',e=>ev.push('change:'+(e.target.id||e.target.tagName)));
+</script>

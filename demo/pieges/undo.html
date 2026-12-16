@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>Undo</title>
+<button onclick="o.textContent='supprimé (annulable)';window.u=setTimeout(()=>{o.textContent='DÉFINITIF'},4000)">Supprimer</button>
+<button onclick="clearTimeout(window.u);o.textContent='restauré'">Annuler</button>
+<button onclick="window.t0=Date.now();window.p0=performance.now();setTimeout(()=>{o.textContent='écart '+(Date.now()-t0)+' / '+Math.round(performance.now()-p0)+' / '+(new Date()-t0>=400)},400)">Horloge</button>
+<button onclick="const a=Date.now();setTimeout(()=>{const b=Date.now();setTimeout(()=>{o.textContent='chaîne '+(b-a)+' '+(Date.now()-b)},300)},200)">Chaîne</button>
+<input type=range aria-label="Volume" min=0 max=10 value=5><input aria-label="Code" maxlength=3>
+<div id=o>rien</div>
+<button onclick="let n=0;(function poll(){o.textContent='poll '+(++n);setTimeout(poll,200)})()">Scruter</button>
+<button onclick="setTimeout(()=>{o.textContent='deb';fetch('slow?ms=100').then(r=>r.text()).then(t=>setTimeout(()=>o.textContent='rendu '+t,50))},300)">Debounce réseau</button>
+<button onclick="fetch('slow?ms=50').then(()=>{let n=0;(function anim(){o.textContent='anim '+(++n);if(n<10000)setTimeout(anim,16)})()})">Animer</button>

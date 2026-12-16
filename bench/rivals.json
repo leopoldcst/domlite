@@ -1,0 +1,259 @@
+{
+ "domlite": {
+  "_démarrage": 0.5138985380000065,
+  "S1|typique": {
+   "ok": true,
+   "calls": 2,
+   "chars": 885,
+   "retries": 0,
+   "ms": 32.917097999984435
+  },
+  "S1|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 813,
+   "retries": 0,
+   "ms": 33.30413599999815
+  },
+  "S2|typique": {
+   "ok": true,
+   "calls": 2,
+   "chars": 7529,
+   "retries": 0,
+   "ms": 1072.76844200004
+  },
+  "S2|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 4705,
+   "retries": 0,
+   "ms": 1029.1692360000013
+  },
+  "S3|typique": {
+   "ok": true,
+   "calls": 5,
+   "chars": 23103,
+   "retries": 0,
+   "ms": 2181.9967590000147
+  },
+  "S3|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 8118,
+   "retries": 0,
+   "ms": 457.9334789999905
+  },
+  "S4|typique": {
+   "ok": true,
+   "calls": 4,
+   "chars": 812,
+   "retries": 0,
+   "ms": 66.673164000008
+  },
+  "S4|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 293,
+   "retries": 0,
+   "ms": 50.035315000002356
+  },
+  "S5|typique": {
+   "ok": true,
+   "calls": 2,
+   "chars": 608,
+   "retries": 0,
+   "ms": 31.274405999994315
+  },
+  "S5|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 606,
+   "retries": 0,
+   "ms": 32.38766000001192
+  },
+  "S6|typique": {
+   "ok": true,
+   "calls": 3,
+   "chars": 8160,
+   "retries": 0,
+   "ms": 187.757739999995
+  },
+  "S6|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 3113,
+   "retries": 0,
+   "ms": 249.69275300000504
+  }
+ },
+ "agent-browser": {
+  "_démarrage": 0.23485409199997775,
+  "S1|typique": {
+   "ok": true,
+   "calls": 2,
+   "chars": 2578,
+   "retries": 0,
+   "ms": 1679.210540000014
+  },
+  "S1|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 1874,
+   "retries": 0,
+   "ms": 1584.8926799999958
+  },
+  "S2|typique": {
+   "ok": true,
+   "calls": 2,
+   "chars": 57717,
+   "retries": 0,
+   "ms": 982.8085749999786
+  },
+  "S2|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 45428,
+   "retries": 0,
+   "ms": 841.2925220000034
+  },
+  "S3|typique": {
+   "ok": true,
+   "calls": 5,
+   "chars": 198812,
+   "retries": 0,
+   "ms": 2066.303079000022
+  },
+  "S3|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 258160,
+   "retries": 0,
+   "ms": 1657.30630500002
+  },
+  "S4|typique": {
+   "ok": false,
+   "err": "résultat absent : ['PROMO20']",
+   "sample": "us tab were cleared; run `snapshot`.\n\n✓ Done\n\n- heading \"Promotions\" [level=1, ref=e2052]\n- link \"Retour boutique\" [ref=e2053]\n- button \"Obtenir le code\" [ref=e2054]\n\n✓ Done\n\n- heading \"Promotions\" [level=1, ref=e2052]\n- paragraph\n  - StaticText \"-20% sur tout.\"\n- link \"Retour boutique\" [ref=e2053]\n- button \"Obtenir le code\" [ref=e2054]\n\nPromotions\n\n-20% sur tout.\n\nRetour boutique Obtenir le code\n"
+  },
+  "S4|1 appel": {
+   "ok": false,
+   "err": "résultat absent : ['PROMO20']",
+   "sample": "f=e2058]\n- link \"Retour boutique\" [ref=e2059]\n- button \"Obtenir le code\" [ref=e2060]\n⚠ Active tab is now t3. Refs from the previous tab were cleared; run `snapshot`.\n\n✓ Done\n\n- heading \"Promotions\" [level=1, ref=e2058]\n- paragraph\n  - StaticText \"-20% sur tout.\"\n- link \"Retour boutique\" [ref=e2059]\n- button \"Obtenir le code\" [ref=e2060]\n\nPromotions\n\n-20% sur tout.\n\nRetour boutique Obtenir le code\n"
+  },
+  "S5|typique": {
+   "ok": true,
+   "calls": 2,
+   "chars": 372,
+   "retries": 0,
+   "ms": 1283.8988299999983
+  },
+  "S5|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 327,
+   "retries": 0,
+   "ms": 648.4321219999742
+  },
+  "S6|typique": {
+   "ok": true,
+   "calls": 3,
+   "chars": 20566,
+   "retries": 0,
+   "ms": 431.00154800009705
+  },
+  "S6|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 12702,
+   "retries": 0,
+   "ms": 266.25386500001014
+  }
+ },
+ "playwright-mcp": {
+  "_démarrage": 0.6179027979999887,
+  "S1|typique": {
+   "ok": true,
+   "calls": 4,
+   "chars": 3892,
+   "retries": 0,
+   "ms": 897.9380990000436
+  },
+  "S1|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 834,
+   "retries": 0,
+   "ms": 1574.143687000003
+  },
+  "S2|typique": {
+   "ok": true,
+   "calls": 5,
+   "chars": 371930,
+   "retries": 2,
+   "ms": 3053.4229810000397
+  },
+  "S2|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 2037,
+   "retries": 0,
+   "ms": 1176.945240000009
+  },
+  "S3|typique": {
+   "ok": true,
+   "calls": 10,
+   "chars": 1172396,
+   "retries": 0,
+   "ms": 3317.159813000046
+  },
+  "S3|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 8594,
+   "retries": 0,
+   "ms": 1206.393896999998
+  },
+  "S4|typique": {
+   "ok": true,
+   "calls": 7,
+   "chars": 4643,
+   "retries": 0,
+   "ms": 1442.7007600000366
+  },
+  "S4|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 902,
+   "retries": 0,
+   "ms": 937.2227620000331
+  },
+  "S5|typique": {
+   "ok": true,
+   "calls": 5,
+   "chars": 2873,
+   "retries": 2,
+   "ms": 1622.8606899999818
+  },
+  "S5|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 596,
+   "retries": 0,
+   "ms": 605.7578690000014
+  },
+  "S6|typique": {
+   "ok": true,
+   "calls": 6,
+   "chars": 94761,
+   "retries": 0,
+   "ms": 1558.129092999934
+  },
+  "S6|1 appel": {
+   "ok": true,
+   "calls": 1,
+   "chars": 2013,
+   "retries": 0,
+   "ms": 857.4191649999534
+  }
+ }
+}

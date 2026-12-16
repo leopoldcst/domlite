@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Catalogue API</title></head><body>
+<button id="b">Charger les produits</button><ul id="l"></ul>
+<script>
+document.getElementById('b').addEventListener('click', async () => {
+  const data = { total: 42, page: 1, items: Array.from({length: 10}, (_, i) => ({ id: 100 + i, nom: `Produit ${i + 1}`, prix: 9.9 + i, stock: i % 3 !== 0, description: 'Lorem ipsum '.repeat(20) })) };
+  const r = await fetch('data:application/json,' + encodeURIComponent(JSON.stringify(data)));
+  const j = await r.json();
+  document.getElementById('l').innerHTML = j.items.map(x => `<li>${x.nom} — ${x.prix} € <button>Voir</button></li>`).join('');
+});
+</script></body></html>

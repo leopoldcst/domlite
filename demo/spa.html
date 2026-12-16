@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>SPA démo</title></head><body>
+<nav><button id="go">Page Commandes</button></nav>
+<main id="app"><p>Accueil</p></main>
+<script>
+  // Comme un routeur SPA avec découpage du code : le module de la page est chargé à la demande
+  // par une balise <script> (webpack), puis rend la page. Aucune requête fetch/XHR en vol pendant ce temps.
+  document.getElementById('go').addEventListener('click', () => {
+    history.pushState({}, '', '#commandes');
+    const s = document.createElement('script');
+    s.src = 'chunk.js?' + Date.now();
+    document.head.appendChild(s);
+  });
+</script></body></html>

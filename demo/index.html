@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Boutique démo</title>
+<style>
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+  .fancy input { opacity:0; position:absolute; }
+  .fancy span { display:inline-block; padding:4px 8px; border:1px solid #888; cursor:pointer; }
+  #menu { display:none; } #menu.open { display:block; }
+  .card { cursor:pointer; border:1px solid #ccc; padding:6px; margin:4px; }
+</style></head>
+<body>
+  <a class="sr" href="#main">Aller au contenu</a>
+  <header>
+    <img src="https://picsum.photos/800/200" alt="bannière" width="800" height="200">
+    <a href="#compte">Mon compte</a>
+    <button id="burger" aria-expanded="false" onclick="toggle()">Menu</button>
+    <nav id="menu"><a href="page2.html">Promotions</a> <a href="page2.html" target="_blank">Nouveautés (nouvel onglet)</a></nav>
+  </header>
+  <main id="main">
+    <form id="f" onsubmit="event.preventDefault(); search();">
+      <input name="q" placeholder="Rechercher un produit">
+      <button type="submit">Rechercher</button>
+      <label>Catégorie <select name="cat"><option>Toutes</option><option>Livres</option><option>Jeux</option></select></label>
+      <input name="max" type="number" aria-label="Prix maximum">
+      <label class="fancy"><input type="checkbox" name="stock"><span>En stock uniquement</span></label>
+      <button type="button" id="apply">Appliquer les filtres</button>
+    </form>
+    <div id="results"></div>
+    <div id="divbtn" style="cursor:pointer;display:inline-block;padding:4px">Voir plus</div>
+    <shop-cart></shop-cart>
+    <video src="https://example.com/video.mp4" autoplay muted width="320"></video>
+    <iframe src="https://securepubads.g.doubleclick.net/ad?x=1" width="300" height="250"></iframe>
+  </main>
+<script>
+  function toggle(){ const m=document.getElementById('menu'); const b=document.getElementById('burger');
+    m.classList.toggle('open'); b.setAttribute('aria-expanded', m.classList.contains('open')); }
+  // Rendu différé (timer) : le moteur doit l'attendre tout seul.
+  function search(){ const q=document.querySelector('[name=q]').value;
+    setTimeout(()=>{ const r=document.getElementById('results'); r.innerHTML='';
+      for (let i=1;i<=3;i++){ const d=document.createElement('div'); d.className='card';
+        d.innerHTML=`${q} n°${i} — ${10*i} € <button>Ajouter au panier</button>`; r.appendChild(d);} }, 300); }
+  document.getElementById('apply').addEventListener('click', search);
+  // Div cliquable via addEventListener (pas de rôle, pas d'onclick).
+  document.getElementById('divbtn').addEventListener('click', async ()=>{
+    await new Promise(r=>setTimeout(r,200));
+    const p=document.createElement('p'); p.innerHTML='<a href="#detail">Détails produit</a>'; document.getElementById('main').appendChild(p); });
+  // Composant avec shadow DOM fermé.
+  customElements.define('shop-cart', class extends HTMLElement { constructor(){ super();
+    const s=this.attachShadow({mode:'closed'}); s.innerHTML='<button>Panier (0)</button>';
+    let n=0; s.querySelector('button').onclick=e=>{ e.target.textContent=`Panier (${++n})`; }; } });
+  document.querySelector('[name=stock]').addEventListener('change', e => document.title = e.target.checked ? 'Boutique démo (stock)' : 'Boutique démo');
+</script>
+</body></html>

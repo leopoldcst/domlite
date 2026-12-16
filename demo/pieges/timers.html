@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><title>Timers</title>
+<button onclick="setTimeout(()=>{document.getElementById('o').textContent='fait-300'},300)">Court</button>
+<button onclick="setTimeout(()=>{document.getElementById('o').textContent='fait-3000'},3000)">Long</button>
+<button onclick="fetch('slow?ms=600').then(r=>r.text()).then(t=>document.getElementById('o').textContent='réseau '+t)">Réseau</button>
+<button onclick="let n=0;const i=setInterval(()=>{document.getElementById('o').textContent='tick'+(++n); if(n==5)clearInterval(i)},100)">Intervalle</button>
+<button onclick="window.t0=Date.now();setTimeout(()=>{document.getElementById('o').textContent='écart '+(Date.now()-window.t0)},400)">Horloge</button>
+<button onclick="document.getElementById('o').textContent='annulable';window.u=setTimeout(()=>{document.getElementById('o').textContent='COMMIT'},800)">Supprimer (annuler possible)</button>
+<button onclick="clearTimeout(window.u);document.getElementById('o').textContent='annulé'">Annuler</button>
+<div id=o>rien</div><div id=clock></div>
