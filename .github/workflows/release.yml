@@ -22,15 +22,24 @@ jobs:
         include:
           - { os: ubuntu-22.04,     target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
-          - { os: macos-latest,     target: aarch64-apple-darwin }
-          - { os: macos-latest,     target: x86_64-apple-darwin }
+          # macOS binaries are cross-compiled on Linux with zig: hosted macOS runners are often unavailable.
+          # zig signs the arm64 binary ad hoc, as Apple Silicon requires.
+          - { os: ubuntu-22.04,     target: aarch64-apple-darwin, zig: true }
+          - { os: ubuntu-22.04,     target: x86_64-apple-darwin,  zig: true }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
       - run: rustup target add ${{ matrix.target }}
-      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - if: ${{ !matrix.zig }}
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - if: ${{ matrix.zig }}
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          python3 -m venv /tmp/zig && /tmp/zig/bin/pip install -q cargo-zigbuild
+          PATH=/tmp/zig/bin:$PATH cargo zigbuild --release --locked --target ${{ matrix.target }}
       - name: Package
         run: tar -czf domlite-${{ matrix.target }}.tar.gz -C target/${{ matrix.target }}/release domlite
       - uses: actions/upload-artifact@v4
