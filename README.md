@@ -1,24 +1,32 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo/domlite-mark-white.svg">
-    <img src="assets/logo/domlite-mark.svg" alt="Logo domlite" width="140">
+    <img src="assets/logo/domlite-mark.svg" alt="domlite logo" width="140">
   </picture>
 </p>
 
 <h1 align="center">domlite</h1>
 
 <p align="center">
-  <b>Le navigateur des agents IA : une tâche entière en un seul appel.</b><br>
-  Moteur Rust · Chromium piloté en CDP · MCP, API HTTP et shell
+  <b>The browser for AI agents: a whole task in a single call.</b><br>
+  Rust engine · Chromium driven over CDP · MCP, HTTP API and shell
 </p>
 
-domlite pilote Chromium pour un agent IA (Claude Code ou tout client MCP). Au lieu du DOM complet ou d'une
-capture d'écran, l'agent reçoit un **index compact des éléments interactifs, groupés par zone**, puis
-**seulement ce qui a changé**. Il vise les éléments **par leur libellé**, enchaîne actions et pages dans le
-**même appel**, et domlite attend **exactement** la fin de la réaction de la page, sans aucun délai fixe :
+domlite drives Chromium for an AI agent (Claude Code or any MCP client). Instead of the full DOM or a
+screenshot, the agent gets a **compact index of the interactive elements, grouped by area**, then **only
+what changed**. It targets elements **by their label**, chains actions and pages in **the same call**, and
+domlite waits for **exactly** the end of the page's reaction, with no fixed delay.
 
+One call, five actions: search, pick a category, tick a box, apply the filters
+(the demo shop page is in French, so the labels are too):
+
+```text
+goto localhost:8766 ; fill "Rechercher" chaussures ; select "Catégorie" Livres ; check "En stock" ; click "Appliquer les filtres"
 ```
-> goto localhost:8766 ; fill "Rechercher" chaussures ; select "Catégorie" Livres ; check "En stock" ; click "Appliquer les filtres"
+
+What the agent gets back:
+
+```text
 ✓ 5/5 actions · navigation · 33 ms
   fill "Rechercher" "chaussures" → [3]
   ...
@@ -31,55 +39,54 @@ capture d'écran, l'agent reçoit un **index compact des éléments interactifs,
 [12] button "Ajouter au panier" ‹chaussures n°2 — 20 €›
 ```
 
-Format : `[id] rôle "libellé"` puis l'état : `= "valeur"`, `[x]`, `{options}`, `(ouvert)`, `(actuel)`,
-`*requis`, `(désactivé)`, `⚠ "message d'erreur"`, `↗domaine-externe`, `‹contexte›` (libellés en double).
-En tête : titre, URL, nombre d'éléments, défilement, `HTTP 404`, élément actif, **modale ouverte**.
-Messages `role=alert/status` et `alert()` : lignes `! …`. Les liens consécutifs sont listés en ligne
-(`liens : [9] Début · [10] Histoire`) ; sur une grosse page l'index est limité (~2 500 caractères) en
-gardant les contrôles et ce qui est à l'écran, le reste se retrouve avec `index filter="mot"`.
+Format: `[id] role "label"` then the state: `= "value"`, `[x]`, `{options}`, `(ouvert)` (open), `(actuel)`
+(current), `*requis` (required), `(désactivé)` (disabled), `⚠ "error message"`, `↗external-domain`, `‹context›`
+(for duplicate labels). Header: title, URL, element count, scroll position, `HTTP 404`, focused element, **open
+modal**. `role=alert/status` messages and `alert()`: `! …` lines. Consecutive links are listed inline
+(`liens : [9] Début · [10] Histoire`); on a big page the index is capped (~2,500 characters), keeping the
+controls and what is on screen; the rest is found with `index filter="word"`.
 
-## Ce que domlite fait mieux que les autres outils
+## What domlite does better than other tools
 
-Comparé à [agent-browser](https://github.com/vercel-labs/agent-browser) (Vercel, 0.45.1) et
-[Playwright MCP](https://github.com/microsoft/playwright-mcp) (Microsoft, 0.0.87) : même machine, même
-Chromium, médiane de 5 essais, **résultat vérifié à chaque essai** (`python3 bench/rivals.py`, détail dans
+Compared with [agent-browser](https://github.com/vercel-labs/agent-browser) (Vercel, 0.45.1) and
+[Playwright MCP](https://github.com/microsoft/playwright-mcp) (Microsoft, 0.0.87): same machine, same
+Chromium, median of 5 runs, **result checked on every run** (`python3 bench/rivals.py`, details in
 [BENCHMARK.md](BENCHMARK.md)).
 
-- **Une tâche = un appel.** Ciblage par libellé et attente automatique de chaque élément : un seul `act`
-  remplit, coche, clique, change de page et lit le résultat. En usage typique, Playwright MCP demande 4 à 10
-  appels là où domlite en demande 1 ou 2. Or chaque appel est un aller-retour du modèle, plusieurs secondes :
-  c'est le coût qui domine.
-- **Des attentes exactes au lieu de délais fixes.** Navigation détectée par CDP, calme du DOM, requêtes
-  fetch/XHR, timers créés par l'action (les courts partent tout de suite), spinners et `aria-busy`. Sur les
-  pages locales ou dynamiques, domlite est **19 à 27× plus rapide** que le meilleur concurrent.
-- **Beaucoup moins de texte à lire.** Sur 14 vrais sites, 2 200 à 3 800 caractères par page contre 7 000 à
-  66 000 pour agent-browser. Lire 5 articles : 8 k caractères contre 258 k (agent-browser) et jusqu'à
-  1,1 million en usage typique (Playwright MCP).
-- **Rien ne se perd.** Les `alert/confirm/prompt` remontent à l'agent (agent-browser les ferme seul : le
-  message n'arrive jamais), shadow DOM **même fermé**, iframes de même origine, cases à cocher stylées, listes
-  rendues en une ligne par item avec leur contexte (`‹chaussures n°1 — 10 €›`).
-- **Bandeaux cookies refusés automatiquement**, toujours avec le choix le plus protecteur. Sur Le Monde ou la
-  BBC, agent-browser ne voit que la fenêtre de consentement ; domlite voit la page.
-- **Du parallèle et du répété, sans repasser par le modèle.** `read` lit plusieurs pages en même temps, `act`
-  accepte 2 à 8 tâches parallèles ou une liste de valeurs, et les recettes (`flow_save` / `domlite run`)
-  rejouent une démarche sans IA du tout.
-- **Un seul binaire Rust**, sans Node, avec Chromium préchauffé.
+- **One task = one call.** Label targeting and automatic waiting for each element: a single `act` fills,
+  ticks, clicks, changes page and reads the result. In typical use, Playwright MCP needs 4 to 10 calls where
+  domlite needs 1 or 2. Each call is a model round trip of several seconds: that is the cost that dominates.
+- **Exact waits instead of fixed delays.** Navigation detected through CDP, DOM quiet, fetch/XHR requests,
+  timers created by the action (short ones fire right away), spinners and `aria-busy`. On local or dynamic
+  pages, domlite is **19 to 27× faster** than the best competitor.
+- **Far less text to read.** On 14 real sites, 2,200 to 3,800 characters per page versus 7,000 to 66,000 for
+  agent-browser. Reading 5 articles: 8k characters versus 258k (agent-browser) and up to 1.1 million in
+  typical use (Playwright MCP).
+- **Nothing gets lost.** `alert/confirm/prompt` messages reach the agent (agent-browser dismisses them on its
+  own: the message never arrives), shadow DOM **even closed**, same-origin iframes, styled checkboxes, lists
+  rendered one line per item with their context (`‹chaussures n°1 — 10 €›`).
+- **Cookie banners rejected automatically**, always with the most protective choice. On Le Monde or the BBC,
+  agent-browser only sees the consent dialog; domlite sees the page.
+- **Parallel and repeated work without going back to the model.** `read` reads several pages at once, `act`
+  takes 2 to 8 parallel tasks or a list of values, and recipes (`flow_save` / `domlite run`) replay a
+  procedure with no AI at all.
+- **A single Rust binary**, no Node, with Chromium pre-warmed.
 
-| Scénario (meilleur mode de chaque outil) | domlite | agent-browser | Playwright MCP |
+| Scenario (best mode of each tool) | domlite | agent-browser | Playwright MCP |
 |---|---|---|---|
-| Boutique : recherche + 3 filtres | **33 ms** · 1 appel | 1 585 ms | 898 ms · 4 appels |
-| Parcours 2 pages + alerte JS | **50 ms** | ✗ message de l'alerte perdu | 937 ms |
-| Page dynamique (fetch) | **31 ms** | 648 ms | 606 ms |
-| Lire 5 articles | **458 ms** · 8 k car. | 1 657 ms · 258 k car. | 1 206 ms · 8,6 k car. |
-| 2 pages, tous les livres | **188 ms** | 266 ms | 857 ms |
-| Wikipédia : recherche + lecture | 1 029 ms · 4,7 k car. | **841 ms** · 45 k car. | 1 177 ms · 2 k car. |
+| Shop: search + 3 filters | **33 ms** · 1 call | 1,585 ms | 898 ms · 4 calls |
+| 2-page flow + JS alert | **50 ms** | ✗ alert message lost | 937 ms |
+| Dynamic page (fetch) | **31 ms** | 648 ms | 606 ms |
+| Read 5 articles | **458 ms** · 8k chars | 1,657 ms · 258k chars | 1,206 ms · 8.6k chars |
+| 2 pages, every book | **188 ms** | 266 ms | 857 ms |
+| Wikipedia: search + read | 1,029 ms · 4.7k chars | **841 ms** · 45k chars | 1,177 ms · 2k chars |
 
-Honnêtement : quand le réseau du site domine (Wikipédia, pagination distante), les trois outils se valent à
-±30 % d'un passage à l'autre, et agent-browser gagne parfois. Sur la boutique, une partie de l'écart vient du
-`wait --load networkidle` d'agent-browser ; avec une attente plus fine il descend à 590–850 ms, et domlite reste
-15 à 20× plus rapide.
+To be fair: when the site's own network time dominates (Wikipedia, remote pagination), the three tools are
+within ±30% of each other from one run to the next, and agent-browser sometimes wins. On the shop, part of the
+gap comes from agent-browser's `wait --load networkidle`; with a finer wait it drops to 590–850 ms, and domlite
+stays 15 to 20× faster.
 
-## Démarrer
+## Getting started
 
 ```bash
 git clone https://github.com/leopoldcst/domlite && cd domlite
@@ -93,191 +100,195 @@ cargo build --release
 claude mcp add domlite -- "$PWD/target/release/domlite" mcp
 ```
 
-Chromium est cherché dans `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`, puis le `PATH`
-(`npx playwright install chromium` en installe un).
+Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`, then the `PATH`
+(`npx playwright install chromium` installs one).
 
 ## Architecture
 
+```text
+AI AGENT ── MCP (stdio) · HTTP API (127.0.0.1) · shell
+RUST ENGINE
+ ├── semantic DOM index       agent.js: roles, labels, values, shadow DOM (even closed), iframes
+ ├── change detection         MutationObserver → rescan only if the DOM changed → + / - / ~ diff
+ ├── batched execution        consecutive actions sent in a single Runtime.evaluate
+ ├── element cache            WeakMap in the page, BTreeMap in Rust (index/filter without touching the page)
+ ├── event-driven waits       navigation (CDP events), DOM quiet, pending fetch/XHR, the action's timers
+ └── resource filtering       images, videos, fonts, ad/tracker networks blocked inside Chromium
+CHROMIUM (chrome-headless-shell preferred)
 ```
-AGENT IA ── MCP (stdio) · API HTTP (127.0.0.1) · shell
-MOTEUR RUST
- ├── index sémantique du DOM      agent.js : rôles, libellés, valeurs, shadow DOM (même fermé), iframes
- ├── détection des modifications  MutationObserver → rescan seulement si le DOM a changé → diff + / - / ~
- ├── exécution groupée            actions consécutives envoyées en un seul Runtime.evaluate
- ├── cache des éléments           WeakMap côté page, BTreeMap côté Rust (index/filtre sans toucher la page)
- ├── attentes événementielles     navigation (événements CDP), DOM calme, fetch/XHR en cours, timers de l'action
- └── filtrage des ressources      images, vidéos, polices, régies pub/traqueurs bloquées dans Chromium
-CHROMIUM (chrome-headless-shell de préférence)
-```
 
-Les clics sont **directs** (`pointerdown/mousedown/mouseup` synthétiques puis `el.click()`) : ni
-défilement, ni déplacement de souris, et ça marche même hors écran. `mouse N` fait un vrai clic souris si
-un site l'exige. `window.open` et `target=_blank` restent dans l'onglet ; `alert/confirm/prompt` ne
-bloquent jamais (le message est remonté avec `!`).
+Clicks are **direct** (synthetic `pointerdown/mousedown/mouseup` then `el.click()`): no scrolling, no mouse
+movement, and they work even off screen. `mouse N` does a real mouse click if a site requires it.
+`window.open` and `target=_blank` stay in the tab; `alert/confirm/prompt` never block (the message is
+reported with `!`).
 
-## Utiliser
+## Usage
 
-Avec Claude Code (serveur MCP) :
+With Claude Code (MCP server):
 
 ```bash
-claude mcp add domlite -- /chemin/vers/domlite/target/release/domlite mcp
+claude mcp add domlite -- /path/to/domlite/target/release/domlite mcp
 ```
 
-Outils : `goto {url}` · `act {actions, settle?}` · `observe` · `index {filter?, limit?, refresh?}` ·
-`text {id? | selector?, max?, from?}` · `read {urls[], max?}` (lecture **parallèle**, un onglet par page) ·
-`net {filter?, last?, full?}` (réponses **JSON** reçues par la page : les données derrière l'affichage).
+Tools: `goto {url}` · `act {actions, settle?}` · `observe` · `index {filter?, limit?, refresh?}` ·
+`text {id? | selector?, max?, from?}` · `read {urls[], max?}` (**parallel** reading, one tab per page) ·
+`net {filter?, last?, full?}` (**JSON** responses received by the page: the data behind what is displayed).
 
-API HTTP :
+HTTP API:
 
 ```bash
 ./target/release/domlite serve --port 7777
 ```
 
 ```bash
-curl -s localhost:7777/goto?format=text -d '{"url":"https://fr.wikipedia.org"}'
+curl -s localhost:7777/goto?format=text -d '{"url":"https://en.wikipedia.org"}'
 ```
 
 ```bash
 curl -s localhost:7777/act?format=text -d '{"actions":["fill 3 Rust", "press 3 Enter"]}'
 ```
 
-Shell interactif (`goto URL`, `observe`, `index mots`, `text [id]`, sinon actions séparées par `;`) :
+Interactive shell (`goto URL`, `observe`, `index words`, `text [id]`, otherwise actions separated by `;`):
 
 ```bash
 ./target/release/domlite shell
 ```
 
-Mesure sur un site :
+Measure a site:
 
 ```bash
-./target/release/domlite bench https://www.lemonde.fr/
+./target/release/domlite bench https://www.bbc.com/
 ```
 
-Options : `--headful` (voir la fenêtre), `--no-block` (tout charger), `--block-css` (plus rapide, visibilité
-approximative), `--no-sandbox`.
+Options: `--headful` (show the window), `--no-block` (load everything), `--block-css` (faster, approximate
+visibility), `--no-sandbox`.
 
 ## Actions
 
-Une **cible** est un id (`3`) ou un libellé entre guillemets (`"Ajouter au panier"`, `"Ajouter au panier"#2`
-pour la 2e correspondance). Le type d'action restreint la recherche (`fill` → champs, `select` → listes,
-`check` → cases). Un libellé attend que l'élément apparaisse : un même `act` peut donc enchaîner plusieurs pages.
+A **target** is an id (`3`) or a quoted label (`"Add to basket"`, `"Add to basket"#2` for the 2nd match).
+The action type narrows the search (`fill` → fields, `select` → lists, `check` → checkboxes). A label waits for
+the element to appear, so a single `act` can span several pages.
 
-| Action | Effet |
+| Action | Effect |
 |---|---|
 | `goto URL` · `back` · `forward` | navigation |
-| `click CIBLE` | clic direct |
-| `fill CIBLE texte` | remplit instantanément (compatible React/Vue) |
-| `type CIBLE texte` | frappe native (autocomplétions) |
-| `select CIBLE Livres` | option par valeur ou libellé |
-| `check CIBLE` / `uncheck CIBLE` | coche / décoche |
-| `press Enter` / `press CIBLE Enter` / `press Ctrl+a` | touche réelle |
-| `submit CIBLE` · `hover CIBLE` · `focus CIBLE` · `clear CIBLE` | |
-| `scroll down/up/top/bottom` / `scroll CIBLE` | |
-| `text [max]` | lit le contenu principal (sans menus ni boutons), cadres compris |
-| `items [mot]` | seulement les items de liste (produits, résultats, lignes de tableau) |
-| `pages "Suivant" N` / `pages scroll N` | suit la pagination (ou le défilement infini) jusqu'à N pages et renvoie **tous** les items, sans doublons |
-| `wait texte attendu` / `wait 500` | rarement utile : les attentes sont automatiques |
-| `eval expression` | JS arbitraire, renvoie la valeur |
-| `mouse CIBLE` | vrai clic souris (secours) |
+| `click TARGET` | direct click |
+| `fill TARGET text` | fills instantly (React/Vue compatible) |
+| `type TARGET text` | native typing (autocompletes) |
+| `select TARGET Books` | option by value or label |
+| `check TARGET` / `uncheck TARGET` | tick / untick |
+| `press Enter` / `press TARGET Enter` / `press Ctrl+a` | real key press |
+| `submit TARGET` · `hover TARGET` · `focus TARGET` · `clear TARGET` | |
+| `scroll down/up/top/bottom` / `scroll TARGET` | |
+| `text [max]` | reads the main content (no menus or buttons), frames included |
+| `items [word]` | list items only (products, results, table rows) |
+| `pages "Next" N` / `pages scroll N` | follows pagination (or infinite scroll) up to N pages and returns **every** item, without duplicates |
+| `wait expected text` / `wait 500` | rarely needed: waits are automatic |
+| `eval expression` | arbitrary JS, returns the value |
+| `mouse TARGET` | real mouse click (fallback) |
 
-Une cible par libellé cherche aussi dans le placeholder, le `title`, le `name` et le texte de l'item ;
-pour `click`, à défaut d'élément interactif, l'élément visible dont le texte est exactement celui demandé
-(en-tête de colonne triable, onglet en `<span>`…).
+A label target also matches the placeholder, the `title`, the `name` and the item's text; for `click`, if
+there is no interactive element, the visible element whose text is exactly the one requested (sortable column
+header, tab made of a `<span>`…).
 
-Le lot s'arrête à la première erreur. Après une navigation, il continue si les actions suivantes visent
-des libellés, et s'arrête si elles visent des ids de l'ancienne page.
+The batch stops at the first error. After a navigation, it continues if the next actions target labels, and
+stops if they target ids from the previous page.
 
-Moins de tours pour le modèle :
-- **Étape facultative** : suffixe `?` (`click? "Tout refuser"`) ; si la cible manque, l'étape est ignorée
-  (`→ absent, ignoré`) au lieu d'arrêter le lot. Pour les bandeaux et fenêtres qui n'apparaissent pas toujours.
-- **Libellé introuvable** : l'erreur donne les libellés proches avec leur id
-  (`· proches : [55] link "Sharp Objects"`), ou les éléments du bon type s'il y en a peu : correction au tour
-  suivant, sans relire l'index.
-- **Bandeaux cookies refusés automatiquement** (choix le plus protecteur, jamais « accepter ») : règles
-  des gestionnaires courants (Didomi, OneTrust, Cookiebot, Axeptio, Usercentrics, CookieYes, Complianz,
-  tarteaucitron…), puis repli par texte (« Tout refuser », « Continuer sans accepter », « Reject all »…)
-  dans un bandeau cookies, shadow DOM compris. Les murs « accepter ou s'abonner » ne sont pas touchés. La
-  réponse le signale (`! cookies refusés automatiquement (OneTrust)`). `DOMLITE_KEEP_CONSENT=1` désactive.
-- **Tâches parallèles** : `act {tasks: [[…], […]]}` exécute 2 à 8 listes d'actions indépendantes en même
-  temps, la 1re dans l'onglet principal, les autres dans un onglet neuf chacune (elles commencent par `goto`,
-  l'onglet est fermé à la fin). Mesure : les 5 tâches de `bench/tasks.py` (livres, TodoMVC, chargement,
-  contrôles, Wikipédia) en 0,9–1,2 s et 1 appel, contre 5,6 s et 5 appels un par un.
+Fewer turns for the model:
+- **Optional step**: `?` suffix (`click? "Reject all"`); if the target is missing, the step is skipped
+  (`→ absent, ignoré`) instead of stopping the batch. For banners and dialogs that don't always show up.
+- **Label not found**: the error lists the closest labels with their id
+  (`· proches : [55] link "Sharp Objects"`), or the elements of the right type if there are few: the model
+  fixes it on the next turn without rereading the index.
+- **Cookie banners rejected automatically** (most protective choice, never "accept"): rules for the common
+  consent managers (Didomi, OneTrust, Cookiebot, Axeptio, Usercentrics, CookieYes, Complianz,
+  tarteaucitron…), then a text fallback ("Reject all", "Continue without accepting", "Tout refuser"…) inside a
+  cookie banner, shadow DOM included. "Accept or subscribe" walls are left alone. The response says so
+  (`! cookies refusés automatiquement (OneTrust)`). `DOMLITE_KEEP_CONSENT=1` turns it off.
+- **Parallel tasks**: `act {tasks: [[…], […]]}` runs 2 to 8 independent action lists at the same time, the
+  1st in the main tab, the others in a fresh tab each (they start with `goto`, and the tab is closed at the
+  end). Measured: the 5 tasks of `bench/tasks.py` (books, TodoMVC, loading, controls, Wikipedia) in 0.9–1.2 s
+  and 1 call, versus 5.6 s and 5 calls one by one.
 
-## Tâches répétées et recettes
+## Repeated tasks and recipes
 
-Même démarche pour plusieurs valeurs : des `{param}` dans les actions et une liste `args`, **un seul appel**,
-chaque répétition vérifiée par `check` :
+Same procedure for several values: `{param}` placeholders in the actions and an `args` list, **a single
+call**, each repetition checked with `check`:
 
 ```json
-{"actions": ["goto boutique.fr", "fill \"Rechercher\" {p}", "click \"OK\"", "items"],
- "args": [{"p": "chaussures"}, {"p": "pulls"}, {"p": "vestes"}], "check": "{p}"}
+{"actions": ["goto shop.example", "fill \"Search\" {p}", "click \"OK\"", "items"],
+ "args": [{"p": "shoes"}, {"p": "sweaters"}, {"p": "jackets"}], "check": "{p}"}
 ```
 
-Pour réutiliser une démarche plus tard, sans le modèle :
+To reuse a procedure later, without the model:
 
-| Outil / commande | Effet |
+| Tool / command | Effect |
 |---|---|
-| `flow_save {name, params?, check?}` | enregistre le dernier `act` réussi ; `params` : `{"chaussures": "p"}` → `{p}` |
-| `flow_run {name, args}` | rejoue pour un jeu ou une liste de jeux de valeurs |
-| `flows` / `domlite flows` | liste les recettes |
-| `domlite run NOM p=bottes -- p=chapeaux` | rejeu en ligne de commande (code de sortie 1 si un rejeu échoue) |
+| `flow_save {name, params?, check?}` | saves the last successful `act`; `params`: `{"shoes": "p"}` → `{p}` |
+| `flow_run {name, args}` | replays it for one set or a list of sets of values |
+| `flows` / `domlite flows` | lists the recipes |
+| `domlite run NAME p=boots -- p=hats` | command-line replay (exit code 1 if a replay fails) |
 
-Recettes dans `$DOMLITE_FLOWS`, sinon `~/.local/share/domlite/flows/`.
-10 recherches vérifiées : 45,5 s → 2,5 s de temps total estimé (×18), voir [BENCHMARK.md](BENCHMARK.md).
+Recipes live in `$DOMLITE_FLOWS`, otherwise `~/.local/share/domlite/flows/`.
+10 checked searches: 45.5 s → 2.5 s of estimated total time (×18), see [BENCHMARK.md](BENCHMARK.md).
 
-## Listes : une ligne par item
+## Lists: one line per item
 
-Les conteneurs répétés (carte produit, résultat, ligne de tableau, commentaire) sont détectés et rendus
-sur une ligne : éléments cliquables puis texte de l'item. Les liens en double (image + titre) sont fusionnés.
+Repeated containers (product card, search result, table row, comment) are detected and rendered on one line:
+clickable elements first, then the item's text. Duplicate links (image + title) are merged.
 
-```
+```text
 • [55] It's Only the Himalayas · [57] button "Add to basket" — £45.17 In stock
 • [58] Full Moon over Noah’s Ark · [60] button "Add to basket" — £49.43 In stock
 ```
 
-Après un tri ou un déplacement, la réponse montre `↕ nouvel ordre :` suivi de la liste dans le nouvel ordre.
-Sur une page trop longue pour le budget, les contrôles et les liens de pagination (suivant, plus, ›…) sont
-toujours gardés.
+After a sort or a move, the response shows `↕ nouvel ordre :` (new order) followed by the list in its new
+order. On a page too long for the budget, the controls and pagination links (next, more, ›…) are always kept.
 
-## Pourquoi c'est rapide
+## Why it's fast
 
-- **Attentes au plus juste** : une frame affichée, puis calme du DOM (20 ms), requêtes fetch/XHR terminées,
-  timers de l'action écoulés. Les timers courts (≤ 1 s) déclenchés par une action partent **immédiatement**,
-  les animations CSS sont coupées (`prefers-reduced-motion` + durées à 0).
-- **Indicateurs de chargement** : un spinner, « Loading… », `aria-busy` ou une barre de progression apparus
-  après l'action font attendre (jusqu'à 15 s) ; si seul un timer long de l'action reste en attente pendant
-  ce chargement, il est déclenché tout de suite (un chargement simulé de 5 s prend ~0 s).
-- **Navigation détectée exactement** (API `navigate`, envoi de formulaire) au lieu de délais fixes.
-- **Un appel = toute la tâche** grâce aux cibles par libellé et à l'attente automatique des éléments.
-- **Lecture parallèle** dans des onglets préparés à l'avance, **sans JS** (repli avec JS si la page est vide).
-- Chromium **préchauffé** au démarrage du serveur.
+- **Tight waits**: one rendered frame, then DOM quiet (20 ms), fetch/XHR requests finished, the action's timers
+  elapsed. Short timers (≤ 1 s) started by an action fire **immediately**, and CSS animations are turned off
+  (`prefers-reduced-motion` + zero durations).
+- **Loading indicators**: a spinner, "Loading…", `aria-busy` or a progress bar that appears after the action
+  makes it wait (up to 15 s); if only a long timer from the action is still pending during that loading, it
+  is fired right away (a simulated 5 s load takes ~0 s).
+- **Navigation detected exactly** (`navigate` API, form submission) instead of fixed delays.
+- **One call = the whole task** thanks to label targets and automatic waiting for elements.
+- **Parallel reading** in tabs prepared in advance, **without JS** (falls back to JS if the page is empty).
+- Chromium **pre-warmed** when the server starts.
 
-## Autres mesures
+## More measurements
 
-Voir [BENCHMARK.md](BENCHMARK.md) ; à relancer avec `python3 bench/compare.py <ancien_binaire> <nouveau_binaire>`.
+See [BENCHMARK.md](BENCHMARK.md); rerun with `python3 bench/compare.py <old_binary> <new_binary>`.
 
-| Scénario | Exécution v1 → v2 | Appels | Caractères renvoyés |
+| Scenario | Execution v1 → v2 | Calls | Characters returned |
 |---|---|---|---|
-| Boutique démo : recherche + 3 filtres | 543 → **33 ms (×16)** | 2 → 1 | 854 → 799 |
-| Wikipédia : recherche + lecture | 751 → 570 ms | 3 → 1 | 24 177 → **4 804** |
-| Lire 5 articles | 1 483 → **459 ms** | 10 → 1 | 66 897 → **8 118** |
+| Demo shop: search + 3 filters | 543 → **33 ms (×16)** | 2 → 1 | 854 → 799 |
+| Wikipedia: search + read | 751 → 570 ms | 3 → 1 | 24,177 → **4,804** |
+| Read 5 articles | 1,483 → **459 ms** | 10 → 1 | 66,897 → **8,118** |
 
-`python3 bench/tasks.py` : 10 tâches complexes sur de vrais sites (pagination, app React, spinner,
-champ activé à retardement, alertes, tableau trié, cadres, Wikipédia multi-sauts), **10/10 en un appel chacune**.
+`python3 bench/tasks.py`: 10 complex tasks on real sites (pagination, React app, spinner, field enabled
+after a delay, alerts, sorted table, frames, multi-hop Wikipedia), **10/10 in one call each**.
 
-`DOMLITE_TRACE=1` affiche la durée de chaque phase (navigation, attente, scan).
+`DOMLITE_TRACE=1` prints the duration of each phase (navigation, wait, scan).
 
-## Limites connues
+## Known limitations
 
-- Iframes d'une autre origine non indexées (pubs, widgets de paiement).
-- Un `<select>` maison (div) se pilote avec `click`, pas `select`.
-- Les timers ≤ 1 s créés par une action partent **immédiatement** : une action « annulable pendant 1 s »
-  (suppression avec « Annuler ») est validée avant l'appel suivant ; pour annuler, le faire dans le même `act`.
-- `click` / `fill` sur un élément désactivé : attente de 3 s qu'il s'active, puis échec (`✗ [id] désactivé`) ;
-  `fill` sur un champ en lecture seule : échec immédiat.
-- L'attente suit les timers ≤ 1 s créés par l'action et les requêtes < 2 s ; un rendu plus lent se
-  récupère avec `wait texte` ou `observe`.
-- Le serveur s'arrête proprement sur SIGTERM / Ctrl+C (Chromium et profil temporaire compris) ; sous Linux,
-  Chromium meurt aussi si domlite est tué brutalement.
-- Quand le site lui-même est lent (ex. le moteur de recherche de Wikipédia, ~400 ms), c'est lui le plancher.
-- Les identifiants repartent de 1 à chaque nouvelle page (l'en-tête `# titre — url` le signale).
+- Cross-origin iframes are not indexed (ads, payment widgets).
+- A custom `<select>` (made of divs) is driven with `click`, not `select`.
+- Timers ≤ 1 s created by an action fire **immediately**, and the page clock moves forward by the same amount
+  (as if the user had waited). An undo window longer than one second is never skipped ahead.
+- `click` / `fill` on a disabled element: waits 3 s for it to become enabled, then fails (`✗ [id] désactivé`);
+  `fill` on a read-only field: fails immediately.
+- Waiting tracks timers ≤ 1 s created by the action and requests < 2 s; slower rendering is picked up with
+  `wait text` or `observe`.
+- The server shuts down cleanly on SIGTERM / Ctrl+C (Chromium and temporary profile included); on Linux,
+  Chromium also dies if domlite is killed abruptly.
+- When the site itself is slow (e.g. Wikipedia's search engine, ~400 ms), it sets the floor.
+- Ids restart from 1 on every new page (the `# title — url` header says so).
+
+## Note on the output language
+
+domlite's messages to the agent (`liens :`, `proches :`, `désactivé`, `nouvel ordre`…) are short French
+words, chosen to keep each response compact. Models read them without trouble.
