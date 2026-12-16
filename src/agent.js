@@ -37,33 +37,53 @@
 
   // Shadow roots, y compris fermés.
   let shadowRefs = [];
+  const knownRoots = new WeakSet();
+  const addRoot = (r) => { if (r && !knownRoots.has(r)) { knownRoots.add(r); shadowRefs.push(new WeakRef(r)); return true; } return false; };
   try {
     const oAttach = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) {
       const r = oAttach.call(this, init);
-      shadowRefs.push(new WeakRef(r));
+      addRoot(r);
       return r;
     };
   } catch (_) {}
+  // Shadow DOM déclaratif (`<template shadowrootmode="open">`, rendu serveur : MDN, Lit SSR) : créé par
+  // l'analyseur HTML, sans attachShadow. Un seul parcours par document, une fois l'analyse finie
+  // (~10 ms pour 28 000 éléments) ; les racines trouvées restent connues si leur hôte est déplacé.
+  let dsdDone = false;
+  function findDsd() {
+    if (dsdDone || D.readyState === 'loading') return;
+    dsdDone = true;
+    const walk = (root) => { for (const e of root.querySelectorAll('*')) { const sr = e.shadowRoot; if (sr) { addRoot(sr); walk(sr); } } };
+    try { walk(D); } catch (_) {}
+  }
 
   // Requêtes réseau en cours (fetch / XHR).
   const inflight = new Map();
   let reqSeq = 0;
   const netBegin = () => { const id = ++reqSeq; inflight.set(id, now()); return id; };
-  let lastNetEnd = -1e9; // fin de la dernière requête suivie
-  const netEnd = (id) => { if (inflight.delete(id)) lastNetEnd = now(); };
+  // Requêtes lancées par une action (ou par ce qu'elle a déclenché) : seules leurs réponses font attendre le
+  // rendu qui suit (lecture du corps, timer court). Le chargement d'une page (pubs, mesure d'audience) n'en fait
+  // pas partie : sinon chaque `goto` attendait les timers de centaines de requêtes.
+  let lastNetEnd = -1e9; // fin de la dernière requête d'une action
+  const actResp = new WeakSet();
+  const netEnd = (id, act) => { if (inflight.delete(id) && act) lastNetEnd = now(); };
+  let oRespText = null; // Response.prototype.text d'origine
   try {
     const oFetch = W.fetch;
     if (oFetch) {
       W.fetch = function (...a) {
         const id = netBegin();
+        const act = capture;
         try {
           const p = oFetch.apply(this, a);
           p.then((r) => {
-            netEnd(id);
+            netEnd(id, act);
+            if (act && r && typeof r === 'object') actResp.add(r);
             try {
               const ct = r.headers.get('content-type') || '';
-              if (ct.includes('json')) r.clone().text().then((b) => keepJson(r.url, r.status, b), () => {});
+              // Copie lue par l'agent avec la méthode d'origine : pas comptée comme lecture de la page.
+              if (ct.includes('json')) { const c = r.clone(); (oRespText ? oRespText.call(c) : c.text()).then((b) => keepJson(r.url, r.status, b), () => {}); }
             } catch (_) {}
           }, () => netEnd(id));
           return p;
@@ -71,13 +91,31 @@
         catch (e) { netEnd(id); throw e; }
       };
     }
+    // Lecture du corps d'une réponse (`r.json()`, `r.text()`…) : une tâche à part, après la fin de fetch ;
+    // comptée comme requête en cours, sinon settle pouvait rendre la main avant le rendu qui en dépend.
+    const RP = W.Response && W.Response.prototype;
+    if (RP) {
+      for (const m of ['text', 'json', 'arrayBuffer', 'blob', 'formData', 'bytes']) {
+        const o = RP[m];
+        if (typeof o !== 'function') continue;
+        if (m === 'text') oRespText = o;
+        RP[m] = function () {
+          const p = o.apply(this, arguments);
+          if (!p || typeof p.then !== 'function' || !actResp.has(this)) return p;
+          const id = netBegin();
+          p.then(() => netEnd(id, true), () => netEnd(id, true));
+          return p;
+        };
+      }
+    }
     const XP = W.XMLHttpRequest && W.XMLHttpRequest.prototype;
     if (XP) {
       const oSend = XP.send;
       XP.send = function (...a) {
         const id = netBegin();
+        const act = capture;
         listen(this, 'loadend', () => {
-          netEnd(id);
+          netEnd(id, act);
           try {
             const ct = this.getResponseHeader('content-type') || '';
             if (ct.includes('json')) {
@@ -133,7 +171,9 @@
     performance.now = function () { return pageNow(); };
     // Avance de l'horloge (≥ 0) ajoutée à l'heure réelle : Date.now reste entier et ne recule jamais.
     let last = 0;
-    const dnow = () => { const v = oDN() + Math.round(pageNow() - oPN()); if (v > last) last = v; return last; };
+    // Avance arrondie au-dessus : `Date.now()` est arrondi en dessous ; arrondir l'avance au plus proche
+    // pouvait montrer 399 ms écoulées à un timer de 400 ms (impossible dans un vrai navigateur), 2 % des fois.
+    const dnow = () => { const v = oDN() + Math.ceil(pageNow() - oPN()); if (v > last) last = v; return last; };
     Date.now = function () { return dnow(); };
     const ODate = Date;
     W.Date = new Proxy(ODate, {
@@ -148,6 +188,7 @@
   // Timers longs (1–30 s) créés par une action : laissés tels quels, sauf si un indicateur de
   // chargement est affiché et que c'est tout ce qui reste à attendre (voir settle).
   const slow = new Map();
+  const ivals = new Map(); // setInterval d'une action → début
   try {
     // Un timer créé par le rappel d'un timer suivi est suivi aussi (debounce puis rendu), sur 3 niveaux
     // au plus : une boucle de scrutation (setTimeout qui se relance) n'est pas déroulée à vide.
@@ -178,6 +219,15 @@
       return id;
     };
     W.clearTimeout = function (id) { timers.delete(id); slow.delete(id); return oCT(id); };
+    // setInterval lancé par une action (progression, compte à rebours) : attendu à son vrai rythme jusqu'à ce
+    // que la page l'arrête, 1 s au plus (au-delà : animation sans fin, carrousel).
+    const oSI = W.setInterval.bind(W), oCI = W.clearInterval.bind(W);
+    W.setInterval = function (fn, ms, ...rest) {
+      const id = oSI(fn, ms, ...rest);
+      if (capture && typeof fn === 'function' && (+ms || 0) <= 1000) ivals.set(id, now());
+      return id;
+    };
+    W.clearInterval = function (id) { ivals.delete(id); return oCI(id); };
   } catch (_) {}
 
   // Travail lié au rendu : rappels requestAnimationFrame en attente, observateurs de géométrie.
@@ -288,6 +338,18 @@
     return true;
   };
   let moCount = 0; // nombre de lots de mutations reçus (validité des caches)
+  // Zones « vivantes » (horloge, compteur, animation, carrousel) : un nœud dont seuls le texte ou les attributs
+  // changent, dans au moins LIVE lots de mutations sans pause de plus d'une seconde. Ses changements ne
+  // retardent plus le calme (sinon `settle` allait jusqu'à sa limite) ; un ajout d'élément compte toujours.
+  const LIVE = 8;
+  const live = new WeakMap(); // nœud → [lots, dernier lot, dernier instant]
+  let lastSolid = now();      // dernier changement hors zones vivantes
+  const lightRec = (r) => {
+    if (r.type !== 'childList') return true;
+    for (const n of r.addedNodes) if (n.nodeType !== 3) return false;
+    for (const n of r.removedNodes) if (n.nodeType !== 3) return false;
+    return true;
+  };
   const onRecs = (recs) => {
     moCount++;
     if (!consentDone) scheduleConsent();
@@ -296,7 +358,16 @@
       if (r.type === 'childList') for (const n of r.addedNodes) if (n.nodeName === 'SCRIPT' || n.nodeName === 'LINK') trackRes(n);
       if (silentRec(r)) continue;
       dirty = true;
-      if (!st && (r.type !== 'attributes' || r.attributeName !== 'style')) { lastStruct = now(); st = true; }
+      if (r.type === 'attributes' && r.attributeName === 'style') continue;
+      const t = now();
+      if (!st) { lastStruct = t; st = true; }
+      if (!lightRec(r)) { lastSolid = t; continue; }
+      const key = r.type === 'characterData' ? r.target.parentNode || r.target : r.target;
+      let e = live.get(key);
+      if (!e || t - e[2] > 1000) { e = [0, -1, t]; live.set(key, e); }
+      if (e[1] !== moCount) { e[0]++; e[1] = moCount; }
+      e[2] = t;
+      if (e[0] < LIVE) lastSolid = t;
     }
   };
   const mo = new MutationObserver(onRecs);
@@ -398,12 +469,29 @@
     return '';
   }
 
+  function slotText(n, depth) {
+    if (depth > 6) return '';
+    let t = '';
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) t += c.data;
+      else if (c.nodeType !== 1) continue;
+      else if (c.tagName === 'SLOT') {
+        const a = c.assignedNodes({ flatten: true });
+        for (const x of a.length ? a : c.childNodes) t += ' ' + (x.nodeType === 3 ? x.data : x.nodeType === 1 ? (x.innerText || slotText(x, depth + 1)) : '');
+      } else if (c.tagName !== 'STYLE' && c.tagName !== 'SCRIPT') t += ' ' + slotText(c, depth + 1);
+      if (t.length > 200) break;
+    }
+    return t;
+  }
   function labelOf(el) {
     const tag = el.tagName;
     let s = el.getAttribute('aria-label');
     if (!s) {
       const lb = el.getAttribute('aria-labelledby');
-      if (lb) s = lb.split(/\s+/).map((i) => { const e = el.ownerDocument.getElementById(i); return e ? e.innerText || e.textContent : ''; }).join(' ');
+      // Dans un shadow root, les id se cherchent dans la racine de l'élément, pas dans le document.
+      const rt = el.getRootNode ? el.getRootNode() : el.ownerDocument;
+      const byIdIn = (i) => (rt.getElementById ? rt.getElementById(i) : null) || el.ownerDocument.getElementById(i);
+      if (lb) s = lb.split(/\s+/).map((i) => { const e = byIdIn(i); return e ? norm(e.innerText) || norm(slotText(e, 0)) || e.textContent : ''; }).join(' ');
     }
     if (!s && el.labels && el.labels.length) s = labelText(el.labels[0]);
     if (!s && (tag === 'INPUT' || tag === 'TEXTAREA')) {
@@ -414,6 +502,9 @@
     if (!s && tag !== 'SELECT' && tag !== 'INPUT' && tag !== 'TEXTAREA') s = el.innerText;
     // Chaque repli n'est essayé que si le libellé normalisé est encore vide (une seule normalisation par étape).
     s = norm(s);
+    // Composant web : le texte est projeté par un <slot> (`<mdn-button>Exécuter</mdn-button>`) ; innerText
+    // et textContent du bouton sont vides, le texte affiché est celui des nœuds assignés au slot.
+    if (!s && el.querySelector && el.querySelector('slot')) s = norm(slotText(el, 0));
     if (!s) s = norm(el.getAttribute('title') || el.getAttribute('alt'));
     if (!s && el.querySelector) {
       const g = el.querySelector('img[alt],svg[aria-label],[title]');
@@ -585,6 +676,7 @@
     ['Cookie Notice', '#cn-refuse-cookie'], ['Borlabs', '[data-cookie-refuse]'], ['Shopify', '.shopify-pc__banner__btn-decline'],
   ];
   const CMP_SEL = CMP.map((c) => c[1]).join(',');
+  const PAYWALL = /abonn|subscri|souscri|payer|paiement|\bpay\b|premium|\u20ac|\$|s'inscrire|inscription|sign up|log ?in|connect/;
   const REJECT = /^(tout refuser|refuser tout|tout rejeter|rejeter tout|refuser|je refuse|refuser les cookies|refuser et fermer|continuer sans accepter|reject all|reject|reject all cookies|decline|decline all|deny|deny all|refuse|refuse all|necessary only|only necessary|essential only|only essential cookies|use necessary cookies only|accept only necessary|uniquement les cookies necessaires|cookies necessaires uniquement|necessaires uniquement|alle ablehnen|ablehnen|nur notwendige|rechazar todo|rechazar|rifiuta tutto|rifiuta)$/;
   const BANNER_SEL = '[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[id*=gdpr i],[class*=gdpr i],' +
     '[id*=rgpd i],[class*=rgpd i],[id*=privacy i],[class*=privacy i],[aria-label*=cookie i],[aria-label*=consent i],[id*=cmp i]';
@@ -614,6 +706,7 @@
     if (!hit && /^consent\./.test(location.hostname)) { hit = rejectIn(D); who = location.hostname; }
     if (!hit) {
       // Bandeau dans un shadow DOM (<ikea-cookie-consent>, composants web) : l'hôte porte le nom.
+      findDsd();
       for (const r of shadowRefs) {
         const sr = r.deref();
         const h = sr && sr.host;
@@ -642,6 +735,10 @@
     }
     if (!hit) return;
     consentDone = true;
+    // « Payer ou accepter » (20 Minutes : bouton Didomi « Refuser et s'abonner ») : refuser mène à une page
+    // d'abonnement. On ne clique pas ; l'IA voit le bandeau et décide.
+    const ht = fold(hit.innerText || hit.value || hit.getAttribute('aria-label') || '');
+    if (PAYWALL.test(ht)) { consentNote = `bandeau cookies « payer ou accepter » laissé ouvert (refuser = « ${clip(norm(hit.innerText || ''), 40)} »)`; dirty = true; return; }
     try { press(hit); } catch (_) {}
     consentNote = `cookies refusés automatiquement (${who})`;
     dirty = true;
@@ -693,6 +790,7 @@
 
   // ---------------------------------------------------------------- scan
   function ext() {
+    findDsd();
     clickRefs = clickRefs.filter((r) => r.deref());
     shadowRefs = shadowRefs.filter((r) => r.deref());
     return { clicks: clickRefs, roots: shadowRefs };
@@ -779,6 +877,12 @@
         if (!href) continue;
         const prev = byHref.get(href);
         if (!prev) { byHref.set(href, n); continue; }
+        // Vrai doublon seulement : un lien sans texte (image) ou un libellé qui contient l'autre (« poster de X » / « X »).
+        // Deux textes distincts vers la même adresse (HN : « 43 minutes ago » et « 45 comments ») restent deux liens :
+        // sinon le second libellé disparaissait aussi du texte de l'item.
+        const pel = byId.get(prev.i).deref();
+        const fa = fold(prev.l || ''), fb = fold(n.l || '');
+        if (pel && norm(el.textContent || '') && norm(pel.textContent || '') && fa && fb && !fa.includes(fb) && !fb.includes(fa)) continue;
         const better = (ELLIPSIS.test(prev.l) && !ELLIPSIS.test(n.l)) || (n.l.length > prev.l.length && !ELLIPSIS.test(n.l));
         if (better) prev.l = n.l;
         drop.add(n.i);
@@ -790,7 +894,7 @@
       const strip = (t) => {
         for (const n of ns) if (n.l) t = t.replace(n.l, ' ');
         // Restes de ponctuation une fois les libellés retirés : « ( ) », « | » en bout de ligne.
-        return norm(norm(t).replace(/[(\[]\s*[)\]]/g, ' ').replace(/(^|\s)[|·•,;:-](?=\s|$)/g, ' '));
+        return norm(norm(t).replace(/[(\[]\s*[)\]]/g, ' ').replace(/(^|\s)[|·•,;:—–-](?=\s|$)/g, ' '));
       };
       let tx = raw.length > 1200 ? strip(norm(raw.slice(0, 800))) : null;
       if (tx === null || tx.length < 200) tx = strip(norm(raw));
@@ -1078,7 +1182,11 @@
       el.focus();
       const doc = el.ownerDocument;
       doc.execCommand('selectAll', false, null);
-      if (text) doc.execCommand('insertText', false, text); else doc.execCommand('delete', false, null);
+      // Comme la frappe : là où le blanc est compacté (`white-space: normal`), les espaces consécutives,
+      // initiale et finale deviennent insécables, sinon elles disparaissaient à l'affichage et dans innerText.
+      let t = text;
+      if (t && /^(normal|nowrap)$/.test(v.getComputedStyle(el).whiteSpace)) t = t.replace(/ (?= )/g, '\u00a0').replace(/^ | $/g, '\u00a0');
+      if (t) doc.execCommand('insertText', false, t); else doc.execCommand('delete', false, null);
       return;
     }
     const tag = el.tagName;
@@ -1207,7 +1315,7 @@
     const tin = performance.timeOrigin + now();
     pendingNav = null;
     submitted = null;
-    timers.clear();
+    timers.clear(); ivals.clear();
     slow.clear();
     markLoaders();
     resolved = [];
@@ -1337,9 +1445,12 @@
         if (TRACE) { acc[wprev] = Math.round((acc[wprev] || 0) + t - (tprev || t0)); tprev = t; }
         let tm = false;
         for (const due of timers.values()) if (due > t - 50) { tm = true; break; }
+        if (!tm) for (const [id, s0] of ivals) { if (t - s0 < 1000) { tm = true; break; } ivals.delete(id); }
         const net = netBusy(t);
         // Rien n'a bougé depuis le début de l'attente (une frame est passée) : stable.
-        const calm = lastStruct < t0 || t - lastStruct >= quiet;
+        // Calme : plus rien ne bouge, ou seules des zones vivantes bougent — déjà vivantes avant l'attente
+        // (horloge, carrousel), ou depuis 1 s (une progression plus courte que ça est attendue jusqu'au bout).
+        const calm = lastStruct < t0 || t - lastStruct >= quiet || (t - lastSolid >= quiet && (lastSolid < t0 || t - lastSolid >= 1000));
         // Fin du chargement (`load`) attendue aussi : beaucoup de pages initialisent alors leurs composants
         // (carrousels de Le Parisien : ~40 ms après `load`). Sans effet sur une page déjà chargée.
         let done = calm && !tm && !net && D.readyState === 'complete' && !framesLoading();
@@ -1540,9 +1651,12 @@
     read: (o) => { const a = now(); const r = text({ ...o, once: true }); return [D.title, r, +(now() - a).toFixed(1)]; },
     focus: async (id) => { resolved = []; (await target(id)).focus(); return resolved[0] || null; },
     // Encadrent les actions passées par CDP (touches, frappe, vrai clic).
-    arm: () => { capture = true; timers.clear(); slow.clear(); markLoaders(); pendingNav = null; submitted = null; dirty = true; return null; },
+    arm: () => { capture = true; timers.clear(); slow.clear(); ivals.clear(); markLoaders(); pendingNav = null; submitted = null; dirty = true; return null; },
     disarm: async () => { capture = false; dirty = true; return navAfter(); },
     _ext: ext,
+    // Page encore vide après le chargement (défi anti-robot qui redirige en JS, application qui rend plus tard) :
+    // attend du texte ou un élément ; une navigation interrompt l'évaluation (le moteur la suit alors).
+    blank: (ms) => until(() => D.body && (norm(D.body.innerText || '') || D.body.querySelector(SEL)), ms).then(() => true, () => false),
     _trace: (on) => { TRACE = !!on; return null; },
     _state: () => ({ capture, timers: [...timers.values()].map((d) => Math.round(d - now())), inflight: inflight.size, dirty, sinceStruct: Math.round(now() - lastStruct) }),
   };

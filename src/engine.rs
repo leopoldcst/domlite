@@ -78,6 +78,8 @@ fn lap(t: &mut Instant, what: &str) {
     *t = Instant::now();
 }
 const NAV_TIMEOUT: Duration = Duration::from_secs(15);
+/// Attente maximale d'un contenu quand la page est encore vide après `goto`.
+const BLANK_WAIT: Duration = Duration::from_secs(5);
 /// Taille max (caractères) d'un index complet ; au-delà on privilégie l'écran visible.
 pub const BUDGET: usize = 2500;
 
@@ -648,21 +650,39 @@ impl Tab {
         let tn = Instant::now();
         // Serveur qui ne répond jamais : Page.navigate ne revient qu'avec la réponse. On arrête le chargement
         // au bout de NAV_TIMEOUT (sinon le délai CDP de 60 s, et `read` attendait la plus lente des pages).
-        let r = match tokio::time::timeout(NAV_TIMEOUT, self.send("Page.navigate", json!({ "url": url }))).await {
-            Ok(r) => r?,
-            Err(_) => {
-                let _ = self.send("Page.stopLoading", json!({})).await;
-                bail!("navigation vers {url} : pas de réponse du serveur après {} s", NAV_TIMEOUT.as_secs());
+        let mut retried = false;
+        let r = loop {
+            let r = match tokio::time::timeout(NAV_TIMEOUT, self.send("Page.navigate", json!({ "url": url }))).await {
+                Ok(r) => r?,
+                Err(_) => {
+                    let _ = self.send("Page.stopLoading", json!({})).await;
+                    bail!("navigation vers {url} : pas de réponse du serveur après {} s", NAV_TIMEOUT.as_secs());
+                }
+            };
+            if trace_on() { eprintln!("    Page.navigate → réponse {:.1} ms", tn.elapsed().as_secs_f64() * 1000.0); }
+            match r.get("errorText").and_then(Value::as_str) {
+                // Navigation annulée par une redirection en JS de la page précédente (défi anti-robot de
+                // Booking : `location = …` arrive pendant notre navigation) : on l'arrête et on recommence une fois.
+                Some("net::ERR_ABORTED") if !retried => {
+                    retried = true;
+                    let _ = self.send("Page.stopLoading", json!({})).await;
+                }
+                Some(e) if !e.is_empty() => bail!("navigation vers {url} échouée : {e}"),
+                _ => break r,
             }
         };
-        if trace_on() { eprintln!("    Page.navigate → réponse {:.1} ms", tn.elapsed().as_secs_f64() * 1000.0); }
-        if let Some(e) = r.get("errorText").and_then(Value::as_str) {
-            if !e.is_empty() {
-                bail!("navigation vers {url} échouée : {e}");
-            }
-        }
         let mut nw = NavWatch { started: true, done: r.get("loaderId").is_none(), url: None };
         self.nav_pump(&mut rx, &mut nw, Duration::ZERO).await
+    }
+
+    async fn is_blank(&self) -> bool {
+        // Une page en erreur HTTP (défi Cloudflare 403/429 qui ne se résout pas sans interface) est définitive :
+        // pas d'attente. Le défi de Booking, lui, répond 2xx avant de rediriger.
+        // Seulement pour une page web : `about:blank`, `data:`… sont vides par nature (5 s d'attente sinon).
+        const JS: &str = "(() => { if (!/^https?:$/.test(location.protocol)) return false; \
+                          const n = performance.getEntriesByType('navigation')[0]; if (n && n.responseStatus >= 400) return false; \
+                          return !document.body || !(document.body.innerText || '').trim(); })()";
+        matches!(self.eval(JS, false).await, Ok(Value::Bool(true)))
     }
 
     async fn settle(&self, quiet: u64, max: u64) {
@@ -732,6 +752,18 @@ impl Page {
         lap(&mut t, "settle");
         let mut view = self.diff(true).await?;
         lap(&mut t, "scan");
+        // Page vide (sans élément ni texte) : défi anti-robot qui redirige en JS (Booking), rendu tardif.
+        // On attend un contenu ou une navigation, BLANK_WAIT au plus, puis on relit la page.
+        if self.cache.nodes.is_empty() && self.is_blank().await {
+            let mut rx = self.cdp().subscribe();
+            let _ = self.agent(&format!("blank({})", BLANK_WAIT.as_millis()), true, false).await;
+            let mut nw = NavWatch::default();
+            while let Ok(ev) = rx.try_recv() { nw.feed(&ev, &self.sid, &self.frame); }
+            if nw.started { self.nav_pump(&mut rx, &mut nw, Duration::ZERO).await?; }
+            self.settle(20, 1500).await;
+            view = self.diff(true).await?;
+            lap(&mut t, "vide");
+        }
         // Page sans élément interactif (réponse JSON, texte brut, page d'erreur) : son contenu, sinon rien à lire.
         if self.cache.nodes.is_empty() {
             if let Ok(Value::String(txt)) = self.agent(&format!("text({})", json!({ "max": 1500 })), false, true).await {
@@ -1280,18 +1312,22 @@ impl Page {
 
         let view = self.diff(false).await?;
         lap(&mut t, "scan");
+        // « ✓ » seulement si toutes les actions ont été exécutées : un lot arrêté par une navigation (ids de
+        // l'ancienne page) est « ⚠ », sinon `flow_run`, le rejeu sur une liste et l'IA le prenaient pour réussi.
         let mut head = format!(
             "{} {ok}/{} actions{nav_note} · {} ms",
-            if failed.is_some() { "✗" } else { "✓" },
+            if failed.is_some() { "✗" } else if i < actions.len() { "⚠" } else { "✓" },
             actions.len(),
             t0.elapsed().as_millis()
         );
+        let after_nav = failed.is_none();
         if let Some(f) = failed {
             head.push('\n');
             head.push_str(&f);
         }
         if skipped > 0 {
-            head.push_str(&format!("\n  ({skipped} action(s) non exécutée(s))"));
+            let why = if after_nav { " : ids de l'ancienne page, à relancer sur la nouvelle" } else { "" };
+            head.push_str(&format!("\n  ({skipped} action(s) non exécutée(s){why})"));
         }
         for l in lines {
             head.push('\n');

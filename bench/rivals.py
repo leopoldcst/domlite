@@ -156,10 +156,10 @@ def s1(tool, mode):
         if mode == "1 appel":
             return [tool.batch(f"open {u}", "find placeholder 'Rechercher un produit' fill chaussures",
                                "select 'select' Livres", "find label 'En stock uniquement' check",
-                               "find role button click --name 'Appliquer les filtres'", "wait --load networkidle", "snapshot -c")]
+                               "find role button click --name 'Appliquer les filtres'", "wait --text 'chaussures n°1'", "snapshot -c")]
         a = tool.batch(f"open {u}", "snapshot -i")
         b = tool.batch(f"fill @{ref(a[0], 'Rechercher un produit')} chaussures", f"select @{ref(a[0], 'combobox')} Livres",
-                       f"check @{ref(a[0], 'checkbox')}", f"click @{ref(a[0], 'Appliquer les filtres')}", "wait --load networkidle", "snapshot -c")
+                       f"check @{ref(a[0], 'checkbox')}", f"click @{ref(a[0], 'Appliquer les filtres')}", "wait --text 'chaussures n°1'", "snapshot -c")
         return [a, b]
     if mode == "1 appel":
         return [tool.code(f"""async (page) => {{ await page.goto('{u}');
@@ -280,9 +280,9 @@ def s5(tool, mode):
     if tool.name == "agent-browser":
         if mode == "1 appel":
             return [tool.batch(f"open {u}", "find role button click --name 'Charger les produits'",
-                               "wait --load networkidle", "get text body")]
+                               "wait --text 'Produit 10'", "get text body")]
         a = tool.batch(f"open {u}", "snapshot -i")
-        return [a, tool.batch(f"click @{ref(a[0], 'Charger les produits')}", "wait --load networkidle", "get text body")]
+        return [a, tool.batch(f"click @{ref(a[0], 'Charger les produits')}", "wait --text 'Produit 10'", "get text body")]
     if mode == "1 appel":
         return [tool.code(f"""async (page) => {{ await page.goto('{u}');
   await page.getByRole('button', {{name: 'Charger les produits'}}).click();

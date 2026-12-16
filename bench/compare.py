@@ -78,7 +78,7 @@ def s5_v1(p):
 def s5_v2(p):
     return [call(p, "act", {"actions": [f"goto {API}", 'click "Charger les produits"', "text 1500"]})]
 
-CHECKS = {"S4": ["PROMO20"], "S5": ["Produit 10"],"S1": ["chaussures n°1", "chaussures n°3"], "S2": ["langage de programmation compilé"],
+CHECKS = {"S4": ["PROMO20"], "S5": ["Produit 1 — 9.9 €\nProduit 2 — 10.9 €"],"S1": ["chaussures n°1", "chaussures n°3"], "S2": ["langage de programmation compilé"],
           "S3": ["Rust", "Go (langage)", "Zig", "C++", "Python"]}
 SCEN = [("S1", "Boutique démo : recherche + 3 filtres + résultats", s1_v1, s1_v2),
         ("S2", "Wikipédia : recherche depuis l'accueil + lecture", s2_v1, s2_v2),
