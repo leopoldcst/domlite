@@ -81,19 +81,27 @@ Each line is `[id] role "label"` followed by its state, grouped by page area. Th
 
 ## Quick start
 
-```bash
-git clone https://github.com/leopoldcst/domlite && cd domlite
-```
+One line installs domlite and a headless Chromium (Linux and macOS, no Rust, Node or Python needed):
 
 ```bash
-cargo build --release
+curl -fsSL https://raw.githubusercontent.com/leopoldcst/domlite/main/install.sh | sh
 ```
+
+Then add it to Claude Code:
 
 ```bash
-claude mcp add domlite -- "$PWD/target/release/domlite" mcp
+claude mcp add domlite -- ~/.local/bin/domlite mcp
 ```
 
-Or with Docker (Chromium included, nothing else to install):
+The script puts the binary in `~/.local/bin` and
+[chrome-headless-shell](https://developer.chrome.com/blog/chrome-headless-shell) in `~/.cache/domlite`. It
+skips the Chromium download if you already have one, and prints the exact line for your MCP client.
+Run it again to update.
+
+<details>
+<summary>Other ways to install: Docker, from source</summary>
+
+With Docker (Chromium included):
 
 ```bash
 docker build -t domlite https://github.com/leopoldcst/domlite.git
@@ -103,17 +111,26 @@ docker build -t domlite https://github.com/leopoldcst/domlite.git
 claude mcp add domlite -- docker run -i --rm domlite
 ```
 
-Without Docker, domlite needs a Chromium: it looks in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`,
-then the `PATH` (`npx playwright install chromium` installs one).
+From source, with Rust installed:
+
+```bash
+cargo install --locked --git https://github.com/leopoldcst/domlite
+```
+
+Without the install script, domlite looks for Chromium in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/domlite`,
+`~/.cache/ms-playwright`, then the `PATH` (`npx playwright install chromium` installs one).
+
+</details>
 
 ### Other MCP clients (Claude Desktop, Cursor, VS Code, Codex, Windsurf…)
 
-domlite is a standard MCP server over stdio: `domlite mcp`. Most clients take the same JSON block:
+domlite is a standard MCP server over stdio: `domlite mcp`. Most clients take the same JSON block
+(use the full path printed by the install script; desktop apps don't see your shell's `PATH`):
 
 ```json
 {
   "mcpServers": {
-    "domlite": { "command": "/path/to/domlite/target/release/domlite", "args": ["mcp"] }
+    "domlite": { "command": "/home/you/.local/bin/domlite", "args": ["mcp"] }
   }
 }
 ```
@@ -125,7 +142,7 @@ domlite is a standard MCP server over stdio: `domlite mcp`. Most clients take th
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 | Gemini CLI | `~/.gemini/settings.json` |
 | VS Code (Copilot) | `.vscode/mcp.json`, with `"servers"` instead of `"mcpServers"` and `"type": "stdio"` |
-| Codex CLI | `codex mcp add domlite -- /path/to/domlite/target/release/domlite mcp` |
+| Codex CLI | `codex mcp add domlite -- ~/.local/bin/domlite mcp` |
 
 With Docker, use `"command": "docker", "args": ["run", "-i", "--rm", "domlite"]`.
 
@@ -215,8 +232,12 @@ characters per page versus 7,000 to 66,000.
 Yes. Any client that speaks the Model Context Protocol over stdio can run `domlite mcp`; see
 [Other MCP clients](#other-mcp-clients-claude-desktop-cursor-vs-code-codex-windsurf).
 
+**How do I install it?**
+`curl -fsSL https://raw.githubusercontent.com/leopoldcst/domlite/main/install.sh | sh` installs the binary and a
+headless Chromium on Linux or macOS. Docker and `cargo install` also work, see [Quick start](#quick-start).
+
 **Does it need Node.js or Python?**
-No. One Rust binary and a Chromium (or the Docker image, which includes both).
+No. One Rust binary and a Chromium (the install script fetches one; the Docker image includes both).
 
 **Can it scrape or fill forms on many pages without the model?**
 Yes: `read` reads several URLs in parallel, `act` takes a list of values, and recipes (`flow_save`,

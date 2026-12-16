@@ -58,11 +58,20 @@ The server listens on 127.0.0.1 only.
 | `--no-sandbox` | for containers |
 | `--chrome PATH` | Chromium to use |
 
+## Install script options
+
+`install.sh` reads `DOMLITE_INSTALL_DIR` (where to put the binary, default `~/.local/bin`) and
+`DOMLITE_SKIP_CHROMIUM=1` (never download Chromium):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/leopoldcst/domlite/main/install.sh | DOMLITE_INSTALL_DIR="$HOME/bin" sh
+```
+
 ## Environment variables
 
 | Variable | Effect |
 |---|---|
-| `DOMLITE_CHROME` | Chromium to use (otherwise `~/.cache/ms-playwright`, then the `PATH`) |
+| `DOMLITE_CHROME` | Chromium to use (otherwise `~/.cache/domlite`, `~/.cache/ms-playwright`, then the `PATH`) |
 | `DOMLITE_CHROME_ARGS` | extra Chromium flags |
 | `DOMLITE_KEEP_CONSENT=1` | do not reject cookie banners |
 | `DOMLITE_FLOWS` | recipes folder (default `~/.local/share/domlite/flows/`) |

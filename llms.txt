@@ -16,14 +16,16 @@ Key facts:
 
 MCP tools: `goto`, `act`, `observe`, `index`, `text`, `read`, `net`, `flow_save`, `flow_run`, `flows`.
 
-Install for Claude Code:
+Install (Linux, macOS; binary + headless Chromium, nothing else needed):
 
 ```
-git clone https://github.com/leopoldcst/domlite && cd domlite && cargo build --release
-claude mcp add domlite -- "$PWD/target/release/domlite" mcp
+curl -fsSL https://raw.githubusercontent.com/leopoldcst/domlite/main/install.sh | sh
+claude mcp add domlite -- ~/.local/bin/domlite mcp
 ```
 
-Other MCP clients: `{"mcpServers": {"domlite": {"command": "/path/to/domlite", "args": ["mcp"]}}}`.
+Alternatives: Docker (`docker build -t domlite https://github.com/leopoldcst/domlite.git`, then `docker run -i --rm domlite`) or `cargo install --locked --git https://github.com/leopoldcst/domlite`.
+
+Other MCP clients: `{"mcpServers": {"domlite": {"command": "/home/you/.local/bin/domlite", "args": ["mcp"]}}}`.
 
 ## Docs
 

@@ -80,7 +80,8 @@ fn which(name: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
-/// Cherche un binaire : `--chrome`, `$DOMLITE_CHROME`, Playwright, puis le PATH.
+/// Cherche un binaire : `--chrome`, `$DOMLITE_CHROME`, `~/.cache/domlite` (install.sh), Playwright,
+/// puis le PATH et les applications macOS.
 /// En mode headless, `chrome-headless-shell` est préféré (démarrage plus rapide).
 pub fn find_chrome(opts: &Options) -> Result<PathBuf> {
     if let Some(p) = &opts.chrome {
@@ -90,10 +91,15 @@ pub fn find_chrome(opts: &Options) -> Result<PathBuf> {
         return Ok(PathBuf::from(p));
     }
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let own = home.join(".cache/domlite");
     let pw = home.join(".cache/ms-playwright");
     let mut cands = vec![];
     if !opts.headful {
-        cands.push(newest(&pw, "chromium_headless_shell-", "chrome-headless-shell-linux64/chrome-headless-shell"));
+        for plat in ["linux64", "mac-arm64", "mac-x64"] {
+            let shell = format!("chrome-headless-shell-{plat}/chrome-headless-shell");
+            cands.push(newest(&own, "chrome-headless-shell-", &shell));
+            cands.push(newest(&pw, "chromium_headless_shell-", &shell));
+        }
         cands.push(newest(&pw, "chromium_headless_shell-", "chrome-linux/headless_shell"));
     }
     cands.push(newest(&pw, "chromium-", "chrome-linux64/chrome"));
@@ -101,8 +107,14 @@ pub fn find_chrome(opts: &Options) -> Result<PathBuf> {
     for n in ["chromium", "chromium-browser", "google-chrome-stable", "google-chrome"] {
         cands.push(which(n));
     }
+    for app in [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    ] {
+        cands.push(Some(PathBuf::from(app)).filter(|p| p.is_file()));
+    }
     cands.into_iter().flatten().next().ok_or_else(|| {
-        anyhow!("Chromium introuvable : passer --chrome <chemin> ou définir DOMLITE_CHROME")
+        anyhow!("Chromium introuvable : relancer install.sh, passer --chrome <chemin> ou définir DOMLITE_CHROME")
     })
 }
 
