@@ -12,6 +12,10 @@
   Rust engine · Chromium driven over CDP · MCP, HTTP API and shell
 </p>
 
+<p align="center">
+  <a href="https://glama.ai/mcp/servers/leopoldcst/domlite"><img src="https://glama.ai/mcp/servers/leopoldcst/domlite/badges/score.svg" alt="domlite MCP server on Glama"></a>
+</p>
+
 domlite drives Chromium for an AI agent (Claude Code or any MCP client). Instead of the full DOM or a
 screenshot, the agent gets a **compact index of the interactive elements, grouped by area**, then **only
 what changed**. It targets elements **by their label**, chains actions and pages in **the same call**, and
@@ -113,6 +117,9 @@ docker build -t domlite https://github.com/leopoldcst/domlite.git
 ```bash
 claude mcp add domlite -- docker run -i --rm domlite
 ```
+
+Listed on [Glama](https://glama.ai/mcp/servers/leopoldcst/domlite): see its tools and quality score, or try
+it online with the MCP Inspector.
 
 Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`, then the `PATH`
 (`npx playwright install chromium` installs one).
