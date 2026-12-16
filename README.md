@@ -16,6 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/built%20with-Rust-orange.svg" alt="Written in Rust">
   <img src="https://img.shields.io/badge/MCP-stdio%20server-8A2BE2.svg" alt="Model Context Protocol server">
+  <a href="https://glama.ai/mcp/servers/leopoldcst/domlite"><img src="https://glama.ai/mcp/servers/leopoldcst/domlite/badges/score.svg" alt="domlite MCP server on Glama"></a>
 </p>
 
 <p align="center">
