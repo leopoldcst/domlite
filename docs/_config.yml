@@ -1,0 +1,11 @@
+title: domlite
+description: Fast browser MCP server for AI agents (Claude Code, Cursor, Codex), written in Rust. A Playwright MCP alternative, one tool call per task.
+url: https://leopoldcst.github.io
+baseurl: /domlite
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-sitemap
+  - jekyll-seo-tag
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-titles-from-headings

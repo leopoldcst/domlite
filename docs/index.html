@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>domlite – fast browser MCP server for AI agents (Rust, Playwright MCP alternative)</title>
+<meta name="description" content="domlite is an open-source browser automation MCP server for AI agents, written in Rust. Claude Code, Cursor or Codex browse, fill forms and read pages in one tool call per task.">
+<link rel="canonical" href="https://leopoldcst.github.io/domlite/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="domlite">
+<meta property="og:title" content="domlite – the browser for AI agents: a whole task in a single call">
+<meta property="og:description" content="Fast browser MCP server in Rust for Claude Code, Cursor, Codex and any MCP client. A Playwright MCP alternative: one call per task, far less text to read.">
+<meta property="og:url" content="https://leopoldcst.github.io/domlite/">
+<meta property="og:image" content="https://leopoldcst.github.io/domlite/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://leopoldcst.github.io/domlite/assets/social-preview.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "domlite",
+      "alternateName": "domlite browser MCP server",
+      "description": "Open-source browser automation MCP server for AI agents, written in Rust. Drives headless Chromium over the Chrome DevTools Protocol; an LLM agent browses, fills forms, clicks and reads pages in one tool call per task. A fast alternative to Playwright MCP and agent-browser.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux, macOS, Docker",
+      "programmingLanguage": "Rust",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://leopoldcst.github.io/domlite/",
+      "codeRepository": "https://github.com/leopoldcst/domlite",
+      "downloadUrl": "https://github.com/leopoldcst/domlite",
+      "image": "https://leopoldcst.github.io/domlite/assets/social-preview.png",
+      "keywords": "MCP server, browser automation, AI agents, headless browser, Chromium, CDP, Claude Code, Cursor, Codex, Playwright MCP alternative, web scraping, Rust",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "What is domlite?",
+          "acceptedAnswer": { "@type": "Answer", "text": "A browser for AI agents: a single Rust binary that drives Chromium and exposes it as an MCP server, plus an HTTP API and a shell. The agent sees a compact list of the page's interactive elements, acts on them by label, and gets back only what changed." } },
+        { "@type": "Question", "name": "How is domlite different from Playwright MCP?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Playwright MCP sends an accessibility snapshot after each step and the agent usually needs 4 to 10 tool calls for a task. domlite runs the whole task in one act call, waits on real events instead of fixed delays, and returns a few thousand characters. Measured on the same machine, it is 19 to 27 times faster on dynamic pages." } },
+        { "@type": "Question", "name": "Does domlite work with Cursor, Claude Desktop, VS Code or Codex?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Any client that speaks the Model Context Protocol over stdio can run domlite mcp." } },
+        { "@type": "Question", "name": "Does domlite need Node.js or Python?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. One Rust binary and a Chromium, or the Docker image, which includes both." } },
+        { "@type": "Question", "name": "Is domlite free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is open source under the MIT license, commercial use included." } }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root{--bg:#fff;--fg:#0a0a0a;--muted:#5b5b5b;--line:#e6e6e6;--soft:#f5f5f4;--accent:#0a0a0a;--good:#0f7b3f}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--fg:#f2f2f2;--muted:#a3a3a3;--line:#262626;--soft:#151515;--accent:#fff;--good:#4ade80}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+:not(pre)>code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:.05em .35em}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 12px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;font-size:18px}
+nav .brand img{width:28px;height:28px}
+nav .links a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:15px}
+nav .links a:hover{color:var(--fg)}
+header.hero{padding:56px 0 40px;text-align:center}
+header.hero img{width:96px;height:96px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:18px 0 14px;letter-spacing:-.02em}
+.lead{font-size:19px;color:var(--muted);max-width:720px;margin:0 auto 26px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--bg)}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:26px;margin:0 0 16px;letter-spacing:-.01em}
+h3{font-size:17px;margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td b{color:var(--good)}
+.tablewrap{overflow-x:auto}
+.note{color:var(--muted);font-size:14px;margin-top:10px}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0 0;color:var(--muted)}
+.demo{max-width:100%;border-radius:10px;border:1px solid var(--line);display:block;margin:0 auto}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:14px;text-align:center}
+.logo-dark{display:none}
+@media (prefers-color-scheme:dark){.logo-light{display:none}.logo-dark{display:inline}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <a class="brand" href="./"><img class="logo-light" src="assets/domlite-mark.svg" alt=""><img class="logo-dark" src="assets/domlite-mark-white.svg" alt="">domlite</a>
+  <div class="links"><a href="#quick-start">Quick start</a><a href="#benchmarks">Benchmarks</a><a href="#faq">FAQ</a><a href="https://github.com/leopoldcst/domlite">GitHub</a></div>
+</nav>
+
+<header class="hero">
+  <img class="logo-light" src="assets/domlite-mark.svg" alt="domlite logo"><img class="logo-dark" src="assets/domlite-mark-white.svg" alt="domlite logo">
+  <h1>domlite: the fast browser MCP server for AI agents</h1>
+  <p class="lead"><strong>domlite is an open-source browser automation MCP server for AI agents, written in Rust.</strong>
+  Claude Code, Cursor, Codex or any MCP client browse, fill forms, click and read web pages in
+  <strong>one tool call per task</strong>, with a few thousand characters to read instead of a DOM dump or a screenshot.
+  A fast alternative to Playwright MCP and agent-browser.</p>
+  <div class="cta">
+    <a class="btn primary" href="#quick-start">Get started</a>
+    <a class="btn" href="https://github.com/leopoldcst/domlite">View on GitHub</a>
+  </div>
+</header>
+
+<section>
+  <h2>A whole task in a single call</h2>
+  <p>The agent sends a search, a category, a checkbox and a click in one <code>act</code>, targeting elements by their visible label:</p>
+<pre>goto shop.example ; fill "Search" shoes ; select "Category" Books ; check "In stock" ; click "Apply filters"</pre>
+  <p>It gets back a compact index of the page, grouped by area, then only what changed:</p>
+<pre>✓ 5/5 actions · navigation · 33 ms
+## form
+[3] input "Search a product" = "shoes"
+[5] select "Category" = "Books" {All|Books|Games}
+[7] checkbox [x] "In stock only"
+## main
+[11] button "Add to basket" ‹shoes #1 — 10 €›
+[12] button "Add to basket" ‹shoes #2 — 20 €›</pre>
+  <p class="note">The demo shop in the repository is in French; labels are translated here for reading.</p>
+</section>
+
+<section>
+  <h2>Why domlite</h2>
+  <div class="grid">
+    <div class="card"><h3>One task = one call</h3><p>Every step (fill, select, tick, click, change page, read) goes in a single <code>act</code>. Playwright MCP typically needs 4 to 10 calls, each a model round trip of several seconds.</p></div>
+    <div class="card"><h3>Exact waits, no fixed delays</h3><p>Navigation, DOM quiet, fetch/XHR, timers and spinners are tracked through CDP. 19 to 27× faster than the best competitor on dynamic pages.</p></div>
+    <div class="card"><h3>Far less text to read</h3><p>2,200 to 3,800 characters per page on 14 real sites, versus 7,000 to 66,000 for agent-browser. No DOM dump, no screenshots, no vision model.</p></div>
+    <div class="card"><h3>Nothing gets lost</h3><p><code>alert()</code> messages, shadow DOM (even closed), same-origin iframes, styled checkboxes, React/Vue inputs. Cookie banners are rejected automatically.</p></div>
+    <div class="card"><h3>Parallel work without the model</h3><p>Read several pages at once, run up to 8 tasks in parallel, or replay a saved recipe from the command line with no AI at all.</p></div>
+    <div class="card"><h3>A single Rust binary</h3><p>No Node.js, no Python. MCP over stdio, an HTTP API and a shell. A Docker image includes Chromium.</p></div>
+  </div>
+</section>
+
+<section id="benchmarks">
+  <h2>domlite vs Playwright MCP and agent-browser</h2>
+  <p>Same machine, same Chromium, median of 5 runs, result checked on every run. Playwright MCP 0.0.87 (Microsoft), agent-browser 0.45.1 (Vercel).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Scenario (best mode of each tool)</th><th>domlite</th><th>agent-browser</th><th>Playwright MCP</th></tr></thead>
+    <tbody>
+      <tr><td>Shop: search + 3 filters</td><td><b>33 ms</b> · 1 call</td><td>1,585 ms</td><td>898 ms · 4 calls</td></tr>
+      <tr><td>2-page flow + JS alert</td><td><b>50 ms</b></td><td>✗ alert message lost</td><td>937 ms</td></tr>
+      <tr><td>Dynamic page (fetch)</td><td><b>31 ms</b></td><td>648 ms</td><td>606 ms</td></tr>
+      <tr><td>Read 5 articles</td><td><b>458 ms</b> · 8k chars</td><td>1,657 ms · 258k chars</td><td>1,206 ms · 8.6k chars</td></tr>
+      <tr><td>2 pages, every book</td><td><b>188 ms</b></td><td>266 ms</td><td>857 ms</td></tr>
+      <tr><td>Wikipedia: search + read</td><td>1,029 ms · 4.7k chars</td><td><b>841 ms</b> · 45k chars</td><td>1,177 ms · 2k chars</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">When the site's own network time dominates (Wikipedia, remote pagination), the three tools are within ±30% of each other and agent-browser sometimes wins. Methodology: <a href="https://github.com/leopoldcst/domlite/blob/main/BENCHMARK.md">BENCHMARK.md</a>.</p>
+</section>
+
+<section id="quick-start">
+  <h2>Quick start</h2>
+  <p>Build it and add it to Claude Code:</p>
+<pre>git clone https://github.com/leopoldcst/domlite && cd domlite
+cargo build --release
+claude mcp add domlite -- "$PWD/target/release/domlite" mcp</pre>
+  <p>Or with Docker, Chromium included:</p>
+<pre>docker build -t domlite https://github.com/leopoldcst/domlite.git
+claude mcp add domlite -- docker run -i --rm domlite</pre>
+  <p>Cursor, Claude Desktop, Windsurf, Gemini CLI and other MCP clients take the same JSON block (VS Code uses <code>"servers"</code>):</p>
+<pre>{
+  "mcpServers": {
+    "domlite": { "command": "/path/to/domlite/target/release/domlite", "args": ["mcp"] }
+  }
+}</pre>
+  <p>Documentation: <a href="actions.html">actions</a> · <a href="output-format.html">output format</a> · <a href="usage.html">usage (MCP, HTTP, shell)</a> · <a href="recipes.html">parallel tasks and recipes</a> · <a href="architecture.html">architecture</a>.</p>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details open><summary>What is domlite?</summary><p>A browser for AI agents: a single Rust binary that drives Chromium and exposes it as an MCP server, plus an HTTP API and a shell. The agent sees a compact list of the page's interactive elements, acts on them by label, and gets back only what changed.</p></details>
+  <details><summary>How is domlite different from Playwright MCP?</summary><p>Playwright MCP sends an accessibility snapshot after each step and the agent usually needs 4 to 10 tool calls for a task. domlite runs the whole task in one <code>act</code> call, waits on real events instead of fixed delays, and returns a few thousand characters.</p></details>
+  <details><summary>How is it different from agent-browser?</summary><p>agent-browser is a CLI the agent calls step by step. domlite batches steps, keeps <code>alert()</code> messages, rejects cookie banners on its own and reads several pages in parallel.</p></details>
+  <details><summary>Does it work with Cursor, Claude Desktop, VS Code or Codex?</summary><p>Yes. Any client that speaks the Model Context Protocol over stdio can run <code>domlite mcp</code>.</p></details>
+  <details><summary>Does it take screenshots?</summary><p>No. The agent works from text (<code>[id] role "label"</code>), which is far cheaper in tokens than images and needs no vision model.</p></details>
+  <details><summary>Is it free?</summary><p>Yes, MIT license, commercial use included.</p></details>
+</section>
+</div>
+<footer>
+  <div class="wrap">domlite · MIT license · <a href="https://github.com/leopoldcst/domlite">github.com/leopoldcst/domlite</a> · <a href="https://github.com/leopoldcst/domlite/blob/main/llms.txt">llms.txt</a></div>
+</footer>
+</body>
+</html>
