@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>domlite – fast browser MCP server for AI agents (Rust, Playwright MCP alternative)</title>
-<meta name="description" content="domlite is an open-source browser automation MCP server for AI agents, written in Rust. Claude Code, Cursor or Codex browse, fill forms and read pages in one tool call per task.">
+<title>domlite MCP – fast browser MCP server for AI agents (Rust, Playwright MCP alternative)</title>
+<meta name="description" content="domlite MCP: domlite is an open-source browser automation MCP server for AI agents, written in Rust. Claude Code, Cursor or Codex browse, fill forms and read pages in one tool call per task.">
 <link rel="canonical" href="https://leopoldcst.github.io/domlite/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="domlite">
-<meta property="og:title" content="domlite – the browser for AI agents: a whole task in a single call">
+<meta property="og:title" content="domlite MCP – the browser for AI agents: a whole task in a single call">
 <meta property="og:description" content="Fast browser MCP server in Rust for Claude Code, Cursor, Codex and any MCP client. A Playwright MCP alternative: one call per task, far less text to read.">
 <meta property="og:url" content="https://leopoldcst.github.io/domlite/">
 <meta property="og:image" content="https://leopoldcst.github.io/domlite/assets/social-preview.png">
@@ -23,7 +23,7 @@
     {
       "@type": "SoftwareApplication",
       "name": "domlite",
-      "alternateName": "domlite browser MCP server",
+      "alternateName": ["domlite MCP", "domlite MCP server", "domlite browser"],
       "description": "Open-source browser automation MCP server for AI agents, written in Rust. Drives headless Chromium over the Chrome DevTools Protocol; an LLM agent browses, fills forms, clicks and reads pages in one tool call per task. A fast alternative to Playwright MCP and agent-browser.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Linux, macOS, Docker",
@@ -33,7 +33,8 @@
       "codeRepository": "https://github.com/leopoldcst/domlite",
       "downloadUrl": "https://github.com/leopoldcst/domlite",
       "image": "https://leopoldcst.github.io/domlite/assets/social-preview.png",
-      "keywords": "MCP server, browser automation, AI agents, headless browser, Chromium, CDP, Claude Code, Cursor, Codex, Playwright MCP alternative, web scraping, Rust",
+      "sameAs": ["https://github.com/leopoldcst/domlite", "https://glama.ai/mcp/servers/leopoldcst/domlite"],
+      "keywords": "domlite, domlite MCP, MCP server, browser automation, AI agents, headless browser, Chromium, CDP, Claude Code, Cursor, Codex, Playwright MCP alternative, web scraping, Rust",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
     },
     {
@@ -107,7 +108,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);f
 
 <header class="hero">
   <img class="logo-light" src="assets/domlite-mark.svg" alt="domlite logo"><img class="logo-dark" src="assets/domlite-mark-white.svg" alt="domlite logo">
-  <h1>domlite: the fast browser MCP server for AI agents</h1>
+  <h1>domlite MCP: the fast browser MCP server for AI agents</h1>
   <p class="lead"><strong>domlite is an open-source browser automation MCP server for AI agents, written in Rust.</strong>
   Claude Code, Cursor, Codex or any MCP client browse, fill forms, click and read web pages in
   <strong>one tool call per task</strong>, with a few thousand characters to read instead of a DOM dump or a screenshot.

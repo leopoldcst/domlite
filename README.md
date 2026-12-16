@@ -27,7 +27,7 @@
   <a href="#faq">FAQ</a>
 </p>
 
-**domlite is an open-source browser automation MCP server for AI agents, written in Rust.** It drives a headless
+**domlite (domlite MCP) is an open-source browser automation MCP server for AI agents, written in Rust.** It drives a headless
 Chromium over the Chrome DevTools Protocol and lets an LLM agent (Claude Code, Claude Desktop, Cursor, VS Code,
 Codex, Windsurf, Gemini CLI or any MCP client) browse, fill forms, click and read web pages in **one tool call per
 task**. It is a fast alternative to Playwright MCP and agent-browser.
