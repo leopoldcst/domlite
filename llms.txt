@@ -1,0 +1,35 @@
+# domlite
+
+> domlite is an open-source browser automation MCP server for AI agents, written in Rust. It drives headless Chromium over the Chrome DevTools Protocol (CDP) and lets an LLM agent (Claude Code, Claude Desktop, Cursor, VS Code, Codex, Windsurf, Gemini CLI or any Model Context Protocol client) browse, fill forms, click and read web pages in one tool call per task. It is a fast alternative to Playwright MCP and agent-browser. MIT license.
+
+Key facts:
+
+- Interfaces: MCP server over stdio (`domlite mcp`), HTTP JSON API (`domlite serve --port 7777`), interactive shell (`domlite shell`), command-line recipe replay (`domlite run`).
+- What the agent sees: a compact text index of the interactive elements, `[id] role "label"`, grouped by page area, then only what changed (MutationObserver diffs). No DOM dump, no screenshots, no vision model needed.
+- One task = one call: the `act` tool takes a list of actions (`goto`, `fill`, `select`, `check`, `click`, `press`, `text`, `items`, `pages`…) that target elements by id or by visible label, across several pages.
+- Event-driven waits: navigation via CDP, DOM quiet, pending fetch/XHR, timers created by the action, spinners and `aria-busy`. No fixed delays.
+- Handles shadow DOM (even closed), same-origin iframes, `alert/confirm/prompt`, styled checkboxes, React/Vue inputs; rejects cookie banners automatically with the most protective choice.
+- Parallel and repeated work: `read` reads several URLs at once, `act` accepts 2–8 parallel tasks or a list of values, `flow_save` / `flow_run` / `domlite run` replay a procedure without the model.
+- Measured vs Playwright MCP 0.0.87 and agent-browser 0.45.1 on the same machine: 19–27× faster on local or dynamic pages; 2,200–3,800 characters per page on 14 real sites vs 7,000–66,000 for agent-browser; 1–2 calls where Playwright MCP typically needs 4–10.
+- Single Rust binary, no Node.js or Python. Docker image includes Chromium.
+- Output messages to the agent use short French words (`liens`, `proches`, `désactivé`) to stay compact.
+
+MCP tools: `goto`, `act`, `observe`, `index`, `text`, `read`, `net`, `flow_save`, `flow_run`, `flows`.
+
+Install for Claude Code:
+
+```
+git clone https://github.com/leopoldcst/domlite && cd domlite && cargo build --release
+claude mcp add domlite -- "$PWD/target/release/domlite" mcp
+```
+
+Other MCP clients: `{"mcpServers": {"domlite": {"command": "/path/to/domlite", "args": ["mcp"]}}}`.
+
+## Docs
+
+- [README](https://github.com/leopoldcst/domlite/blob/main/README.md): overview, install, actions, MCP client configuration, FAQ
+- [BENCHMARK.md](https://github.com/leopoldcst/domlite/blob/main/BENCHMARK.md): methodology and full results vs Playwright MCP and agent-browser
+
+## Optional
+
+- [Source: agent.js](https://github.com/leopoldcst/domlite/blob/main/src/agent.js): the script injected in each page (scan, diff, actions, waits)

@@ -9,15 +9,21 @@
 
 <p align="center">
   <b>The browser for AI agents: a whole task in a single call.</b><br>
-  Rust engine · Chromium driven over CDP · MCP, HTTP API and shell
+  Fast browser MCP server for Claude Code, Cursor, Codex and any MCP client · Rust · Chromium over CDP
 </p>
 
 <p align="center">
-  <a href="https://glama.ai/mcp/servers/leopoldcst/domlite"><img src="https://glama.ai/mcp/servers/leopoldcst/domlite/badges/score.svg" alt="domlite MCP server on Glama"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/built%20with-Rust-orange.svg" alt="Written in Rust">
+  <img src="https://img.shields.io/badge/MCP-stdio%20server-8A2BE2.svg" alt="Model Context Protocol server">
 </p>
 
-domlite drives Chromium for an AI agent (Claude Code or any MCP client). Instead of the full DOM or a
-screenshot, the agent gets a **compact index of the interactive elements, grouped by area**, then **only
+**domlite is an open-source browser automation MCP server for AI agents, written in Rust.** It drives a headless
+Chromium over the Chrome DevTools Protocol and lets an LLM agent (Claude Code, Claude Desktop, Cursor, VS Code,
+Codex, Windsurf, Gemini CLI or any MCP client) browse, fill forms, click and read web pages in **one tool call per
+task**. It is a fast alternative to Playwright MCP and agent-browser.
+
+Instead of the full DOM or a screenshot, the agent gets a **compact index of the interactive elements, grouped by area**, then **only
 what changed**. It targets elements **by their label**, chains actions and pages in **the same call**, and
 domlite waits for **exactly** the end of the page's reaction, with no fixed delay.
 
@@ -54,7 +60,7 @@ modal**. `role=alert/status` messages and `alert()`: `! …` lines. Consecutive 
 (`liens : [9] Début · [10] Histoire`); on a big page the index is capped (~2,500 characters), keeping the
 controls and what is on screen; the rest is found with `index filter="word"`.
 
-## What domlite does better than other tools
+## domlite vs Playwright MCP and agent-browser
 
 Compared with [agent-browser](https://github.com/vercel-labs/agent-browser) (Vercel, 0.45.1) and
 [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Microsoft, 0.0.87): same machine, same
@@ -118,8 +124,28 @@ docker build -t domlite https://github.com/leopoldcst/domlite.git
 claude mcp add domlite -- docker run -i --rm domlite
 ```
 
-Listed on [Glama](https://glama.ai/mcp/servers/leopoldcst/domlite): see its tools and quality score, or try
-it online with the MCP Inspector.
+### Other MCP clients (Claude Desktop, Cursor, VS Code, Codex, Windsurf…)
+
+domlite is a standard MCP server over stdio: `domlite mcp`. Most clients take the same JSON block:
+
+```json
+{
+  "mcpServers": {
+    "domlite": { "command": "/path/to/domlite/target/release/domlite", "args": ["mcp"] }
+  }
+}
+```
+
+| Client | Where to put it |
+|---|---|
+| Claude Desktop | `claude_desktop_config.json` (Settings → Developer → Edit config) |
+| Cursor | `~/.cursor/mcp.json` or `.cursor/mcp.json` in the project |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
+| Gemini CLI | `~/.gemini/settings.json` |
+| VS Code (Copilot) | `.vscode/mcp.json`, with `"servers"` instead of `"mcpServers"` and `"type": "stdio"` |
+| Codex CLI | `codex mcp add domlite -- /path/to/domlite/target/release/domlite mcp` |
+
+With Docker, use `"command": "docker", "args": ["run", "-i", "--rm", "domlite"]`.
 
 Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`, then the `PATH`
 (`npx playwright install chromium` installs one).
@@ -337,6 +363,42 @@ after a delay, alerts, sorted table, frames, multi-hop Wikipedia), **10/10 in on
 
 domlite's messages to the agent (`liens :`, `proches :`, `désactivé`, `nouvel ordre`…) are short French
 words, chosen to keep each response compact. Models read them without trouble.
+
+## FAQ
+
+**What is domlite?**
+A browser for AI agents: a single Rust binary that drives Chromium and exposes it as an MCP server (plus an
+HTTP API and a shell). The agent sees a compact list of the page's interactive elements, acts on them by label,
+and gets back only what changed.
+
+**How is domlite different from Playwright MCP?**
+Playwright MCP sends an accessibility snapshot after each step and the agent usually needs 4 to 10 tool calls
+for a task. domlite runs the whole task (fill, select, tick, click, change page, read) in one `act` call, waits
+on real events instead of fixed delays, and returns a few thousand characters. Measured on the same machine:
+19 to 27× faster on dynamic pages, see [BENCHMARK.md](BENCHMARK.md).
+
+**How is it different from agent-browser?**
+agent-browser is a CLI that the agent calls step by step. domlite batches steps, keeps `alert()` messages,
+rejects cookie banners on its own, reads several pages in parallel, and on 14 real sites returns 2,200 to 3,800 characters per page versus
+7,000 to 66,000.
+
+**Does it work with Cursor, Claude Desktop, VS Code or Codex?**
+Yes. Any client that speaks the Model Context Protocol over stdio can run `domlite mcp`; see
+[Other MCP clients](#other-mcp-clients-claude-desktop-cursor-vs-code-codex-windsurf).
+
+**Does it need Node.js or Python?**
+No. One Rust binary and a Chromium (or the Docker image, which includes both).
+
+**Can it scrape or fill forms on many pages without the model?**
+Yes: `read` reads several URLs in parallel, `act` takes a list of values, and recipes (`flow_save`,
+`domlite run`) replay a saved procedure from the command line with no AI at all.
+
+**Does it take screenshots?**
+No. The agent works from text (`[id] role "label"`), which is far cheaper in tokens than images and does not
+need a vision model.
+
+**Is it free?**
+Yes, MIT license, commercial use included.
 
 ## License
 

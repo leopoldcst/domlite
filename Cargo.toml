@@ -4,7 +4,12 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/leopoldcst/domlite"
-description = "Moteur de navigation rapide pour agents IA : index sémantique du DOM, diffs MutationObserver, actions groupées, filtrage des ressources."
+description = "Fast browser MCP server for AI agents (Claude Code, Cursor, Codex): drives Chromium over CDP, one tool call per task, compact semantic DOM index. A Playwright MCP alternative in Rust."
+homepage = "https://github.com/leopoldcst/domlite"
+readme = "README.md"
+keywords = ["mcp", "browser-automation", "ai-agents", "chromium", "llm"]
+categories = ["command-line-utilities", "web-programming", "development-tools"]
+exclude = ["demo/", "bench/", "assets/*.gif", ".playwright-mcp/"]
 
 [dependencies]
 tokio = { version = "1", features = ["full"] }
