@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803d"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="420" rx="16" fill="#ffffff"/>
+
+  <!-- colonnes -->
+  <rect x="40" y="30" width="200" height="64" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="140" y="60" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2937">AI agent</text>
+  <text x="140" y="80" text-anchor="middle" font-size="13" fill="#4b5563">Claude Code, any MCP client</text>
+
+  <rect x="340" y="30" width="200" height="64" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="440" y="60" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2937">domlite</text>
+  <text x="440" y="80" text-anchor="middle" font-size="13" fill="#4b5563">Rust engine</text>
+
+  <rect x="640" y="30" width="200" height="64" rx="12" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="740" y="60" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2937">Chromium</text>
+  <text x="740" y="80" text-anchor="middle" font-size="13" fill="#4b5563">+ agent.js in every page</text>
+
+  <!-- lignes de vie -->
+  <line x1="140" y1="94" x2="140" y2="390" stroke="#c7d2fe" stroke-width="3"/>
+  <line x1="440" y1="94" x2="440" y2="390" stroke="#fed7aa" stroke-width="3"/>
+  <line x1="740" y1="94" x2="740" y2="390" stroke="#a5f3fc" stroke-width="3"/>
+
+  <!-- 1. act -->
+  <circle cx="290" cy="128" r="12" fill="#1f2937"/>
+  <text x="290" y="133" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+  <line x1="146" y1="150" x2="432" y2="150" stroke="#1f2937" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="290" y="172" text-anchor="middle" font-size="14" fill="#1f2937"><tspan font-weight="700">one act call</tspan> = the whole task</text>
+
+  <!-- boucle -->
+  <rect x="410" y="196" width="360" height="104" rx="10" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="422" y="214" font-size="12" font-weight="700" fill="#6b7280">FOR EACH ACTION</text>
+
+  <circle cx="590" cy="224" r="12" fill="#1f2937"/>
+  <text x="590" y="229" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+  <line x1="446" y1="244" x2="732" y2="244" stroke="#1f2937" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="680" y="236" text-anchor="middle" font-size="14" fill="#1f2937">click, fill… (CDP)</text>
+
+  <circle cx="590" cy="268" r="12" fill="#1f2937"/>
+  <text x="590" y="273" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+  <line x1="734" y1="288" x2="448" y2="288" stroke="#1f2937" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#a)"/>
+  <text x="680" y="280" text-anchor="middle" font-size="14" fill="#1f2937">page settled</text>
+  <text x="500" y="280" text-anchor="middle" font-size="11" fill="#6b7280">no fixed delay</text>
+
+  <!-- 4. diff -->
+  <circle cx="590" cy="326" r="12" fill="#1f2937"/>
+  <text x="590" y="331" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">4</text>
+  <line x1="734" y1="346" x2="448" y2="346" stroke="#1f2937" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#a)"/>
+  <text x="680" y="338" text-anchor="middle" font-size="14" fill="#1f2937">what changed</text>
+  <text x="500" y="338" text-anchor="middle" font-size="11" fill="#6b7280">MutationObserver</text>
+
+  <!-- 5. retour -->
+  <circle cx="290" cy="352" r="12" fill="#15803d"/>
+  <text x="290" y="357" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">5</text>
+  <line x1="434" y1="372" x2="148" y2="372" stroke="#15803d" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#g)"/>
+  <text x="290" y="394" text-anchor="middle" font-size="14" fill="#15803d"><tspan font-weight="700">✓ 6/6</tspan> + compact index, 1 round trip</text>
+</svg>

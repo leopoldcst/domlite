@@ -152,19 +152,7 @@ Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`
 
 ## How it works
 
-```mermaid
-sequenceDiagram
-    participant A as AI agent
-    participant D as domlite (Rust)
-    participant C as Chromium
-    A->>D: act: 6 actions, 1 call
-    loop each action
-        D->>C: click, fill… (CDP)
-        C-->>D: page settled
-    end
-    C-->>D: what changed
-    D-->>A: ✓ 6/6 + compact index
-```
+<p align="center"><img src="assets/how-it-works.svg" alt="How domlite works: one act call, each action runs in Chromium and waits for the page to settle, only what changed is returned" width="880"></p>
 
 1. The agent (Claude Code or any MCP client) sends the **whole task** in one `act` call.
 2. domlite runs each action in Chromium through `agent.js`, a script injected into every page.
