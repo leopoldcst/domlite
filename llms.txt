@@ -27,7 +27,12 @@ Other MCP clients: `{"mcpServers": {"domlite": {"command": "/path/to/domlite", "
 
 ## Docs
 
-- [README](https://github.com/leopoldcst/domlite/blob/main/README.md): overview, install, actions, MCP client configuration, FAQ
+- [README](https://github.com/leopoldcst/domlite/blob/main/README.md): overview, install, MCP client configuration, benchmarks summary, FAQ
+- [Actions](https://github.com/leopoldcst/domlite/blob/main/docs/actions.md): every action of `act`, label targeting, optional steps, cookie banners
+- [Output format](https://github.com/leopoldcst/domlite/blob/main/docs/output-format.md): what the agent reads (`[id] role "label"`, state markers, diffs, lists)
+- [Usage](https://github.com/leopoldcst/domlite/blob/main/docs/usage.md): MCP tools, HTTP API, shell, command-line options, environment variables
+- [Parallel tasks and recipes](https://github.com/leopoldcst/domlite/blob/main/docs/recipes.md): parallel tasks, lists of values, replay without the model
+- [Architecture](https://github.com/leopoldcst/domlite/blob/main/docs/architecture.md): engine design, event-driven waits, known limitations
 - [BENCHMARK.md](https://github.com/leopoldcst/domlite/blob/main/BENCHMARK.md): methodology and full results vs Playwright MCP and agent-browser
 
 ## Optional
