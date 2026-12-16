@@ -111,20 +111,25 @@ Chromium is looked up in `--chrome`, `$DOMLITE_CHROME`, `~/.cache/ms-playwright`
 
 ```mermaid
 sequenceDiagram
-    participant A as AI agent (Claude Code, any MCP client)
+    participant A as AI agent
     participant D as domlite (Rust)
-    participant C as Chromium + agent.js
-    A->>D: act [goto, fill, press, click, click, text]  (1 call)
+    participant C as Chromium
+    A->>D: act: 6 actions, 1 call
     loop each action
-        D->>C: run it (direct click, fill… via CDP)
-        C-->>D: done when the page has reacted (navigation, DOM quiet, fetch/XHR, timers)
+        D->>C: click, fill… (CDP)
+        C-->>D: page settled
     end
-    C-->>D: only what changed (MutationObserver)
-    D-->>A: ✓ 6/6 actions + compact index: [id] role "label", grouped by area
+    C-->>D: what changed
+    D-->>A: ✓ 6/6 + compact index
 ```
 
-The model pays one round trip for the whole task, and reads a few thousand characters instead of the DOM
-or a screenshot.
+1. The agent (Claude Code or any MCP client) sends the **whole task** in one `act` call.
+2. domlite runs each action in Chromium through `agent.js`, a script injected into every page.
+3. After each action it waits until the page **has reacted**: navigation, DOM quiet, fetch/XHR requests,
+   timers. No fixed delay.
+4. A MutationObserver tells it **what changed**; only that is rescanned.
+5. The agent gets back a few thousand characters: `[id] role "label"`, grouped by area. Not the DOM, not a
+   screenshot. One model round trip for the whole task.
 
 ## Architecture
 
