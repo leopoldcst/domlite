@@ -53,6 +53,8 @@ elif has cargo; then
   say "  no prebuilt binary that runs here: building with cargo (1–2 min)"
   cargo install --quiet --locked --force --git "$REPO_URL" --root "$TMP/cargo" domlite
   install -m 755 "$TMP/cargo/bin/domlite" "$BIN_DIR/domlite"
+elif ldd --version 2>&1 | grep -qi musl; then
+  die "musl systems (Alpine…) are not supported by the prebuilt binary: install Rust (apk add cargo) and rerun, or use Docker"
 else
   die "no prebuilt binary that runs on this system ($target), and cargo is not installed (https://rustup.rs)"
 fi
@@ -73,6 +75,22 @@ find_chrome() {
   done
 }
 
+# The libraries chrome-headless-shell needs, per package manager (servers, WSL and containers lack them).
+libs_hint() {
+  if has apt-get; then
+    asound=libasound2t64; apt-cache show libasound2t64 >/dev/null 2>&1 || asound=libasound2
+    echo "  sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 $asound"
+  elif has dnf; then
+    echo "  sudo dnf install -y nss atk at-spi2-atk cups-libs libxkbcommon libXcomposite libXdamage libXrandr mesa-libgbm pango cairo alsa-lib"
+  elif has pacman; then
+    echo "  sudo pacman -S --needed nss atk at-spi2-core libcups libxkbcommon libxcomposite libxdamage libxrandr mesa pango cairo alsa-lib"
+  elif has zypper; then
+    echo "  sudo zypper install mozilla-nss libatk-1_0-0 libatk-bridge-2_0-0 libcups2 libxkbcommon0 libXcomposite1 libXdamage1 libXrandr2 libgbm1 libpango-1_0-0 libcairo2 libasound2"
+  else
+    echo "  install your distribution's chromium package, which pulls them in"
+  fi
+}
+
 chrome=$(find_chrome || true)
 if [ -n "$chrome" ]; then
   say "→ Chromium already there: $chrome"
@@ -86,7 +104,9 @@ else
   curl -fSL --progress-bar "$CFT_DL/$version/$cft/chrome-headless-shell-$cft.zip" -o "$TMP/chs.zip"
   dest="$CACHE_DIR/chrome-headless-shell-$version"
   rm -rf "$dest" && mkdir -p "$dest"
-  if has unzip; then unzip -q "$TMP/chs.zip" -d "$dest"
+  # domlite extracts it itself (keeps the executable bits); unzip & co. are only a fallback.
+  if "$BIN_DIR/domlite" unzip "$TMP/chs.zip" "$dest" 2>/dev/null; then :
+  elif has unzip; then unzip -q "$TMP/chs.zip" -d "$dest"
   elif has bsdtar; then bsdtar -xf "$TMP/chs.zip" -C "$dest"
   elif has python3; then python3 -m zipfile -e "$TMP/chs.zip" "$dest"
   else die "unzip is required to extract Chromium"
@@ -98,7 +118,10 @@ else
   say "  installed: $chrome"
   if [ "$os" = Linux ] && has ldd; then
     missing=$(ldd "$chrome" 2>/dev/null | awk '/not found/ {print $1}' | tr '\n' ' ')
-    [ -n "$missing" ] && warn "missing system libraries: $missing(Debian/Ubuntu: sudo apt install chromium installs them)"
+    if [ -n "$missing" ]; then
+      warn "Chromium needs system libraries that are missing: $missing"
+      libs_hint
+    fi
   fi
 fi
 

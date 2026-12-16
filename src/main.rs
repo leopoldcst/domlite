@@ -65,6 +65,9 @@ enum Cmd {
     },
     /// Liste les recettes enregistrées
     Flows,
+    /// Extrait une archive zip (utilisé par install.sh pour Chromium, sans dépendre d'unzip)
+    #[command(hide = true)]
+    Unzip { archive: std::path::PathBuf, dest: std::path::PathBuf },
 }
 
 impl OptArgs {
@@ -110,6 +113,12 @@ async fn main() -> Result<()> {
         Cmd::Bench { url } => bench(&url, opts).await,
         Cmd::Flows => {
             println!("{}", flows::list());
+            Ok(())
+        }
+        Cmd::Unzip { archive, dest } => {
+            // `extract` garde les droits Unix (exécutables de Chromium compris).
+            let file = std::fs::File::open(&archive)?;
+            zip::ZipArchive::new(file)?.extract(&dest)?;
             Ok(())
         }
         Cmd::Run { name, args } => {

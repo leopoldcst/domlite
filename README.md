@@ -96,7 +96,8 @@ claude mcp add domlite -- ~/.local/bin/domlite mcp
 The script puts the binary in `~/.local/bin` and
 [chrome-headless-shell](https://developer.chrome.com/blog/chrome-headless-shell) in `~/.cache/domlite`. It
 skips the Chromium download if you already have one, and prints the exact line for your MCP client.
-Run it again to update.
+On a server, in WSL or in a container, it also prints the one command that installs the system libraries
+Chromium needs. Run it again to update.
 
 <details>
 <summary>Other ways to install: Docker, from source</summary>
