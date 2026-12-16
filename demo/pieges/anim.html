@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><title>Anim</title>
+<button onclick="fetch('slow?ms=50').then(()=>{let n=0;(function anim(){o.textContent='anim '+(++n);setTimeout(anim,16)})()})">Animer</button>
+<button onclick="let n=0;const i=setInterval(()=>{o.textContent='progression '+(++n*5)+' %';if(n==20){clearInterval(i);const p=document.createElement('p');p.textContent='Résultat prêt';document.body.append(p)}},16)">Calculer</button>
+<button onclick="let k=0;setInterval(()=>{o.textContent='tour '+(++k)},40)">Tourner sans fin</button>
+<button onclick="o.textContent='simple'">Simple</button>
+<div id=o>rien</div><div id=car role=region aria-label="diapo 0"></div><div id=clock></div>
+<script>setInterval(()=>clock.textContent=Date.now(),16);let k=0;setInterval(()=>car.setAttribute('aria-label','diapo '+(++k%5)),40)</script>

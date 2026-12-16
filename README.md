@@ -42,7 +42,8 @@ task**. It is a fast alternative to Playwright MCP and agent-browser.
   `act`, targeting elements by their visible label. Playwright MCP typically needs 4 to 10 calls for the same
   task, and each call is a model round trip of several seconds.
 - **Exact waits, no fixed delays.** domlite waits for the end of the page's reaction: navigation, DOM quiet,
-  fetch/XHR requests, timers, spinners. **19 to 27× faster** than the best competitor on dynamic pages.
+  fetch/XHR requests, timers, spinners. **3 to 27× faster** than the best competitor on interactive pages,
+  even when the competitors wait for the result text instead of a fixed idle time.
 - **Far less text to read.** A compact index of the interactive elements, then only what changed: 2,200 to
   3,800 characters per page on 14 real sites, versus 7,000 to 66,000 for agent-browser. No DOM dump, no
   screenshots.
@@ -167,19 +168,26 @@ Architecture, wait rules and known limitations: [docs/architecture.md](docs/arch
 
 Compared with [agent-browser](https://github.com/vercel-labs/agent-browser) (Vercel, 0.45.1) and
 [Playwright MCP](https://github.com/microsoft/playwright-mcp) (Microsoft, 0.0.87): same machine, same
-Chromium, median of 5 runs, **result checked on every run**.
+Chromium, median of 5 runs, **result checked on every run**. Every tool waits for the result itself (text
+visible), not for a fixed idle time.
 
 | Scenario (best mode of each tool) | domlite | agent-browser | Playwright MCP |
 |---|---|---|---|
-| Shop: search + 3 filters | **33 ms** · 1 call | 1,585 ms | 898 ms · 4 calls |
-| 2-page flow + JS alert | **50 ms** | ✗ alert message lost | 937 ms |
-| Dynamic page (fetch) | **31 ms** | 648 ms | 606 ms |
-| Read 5 articles | **458 ms** · 8k chars | 1,657 ms · 258k chars | 1,206 ms · 8.6k chars |
-| 2 pages, every book | **188 ms** | 266 ms | 857 ms |
-| Wikipedia: search + read | 1,029 ms · 4.7k chars | **841 ms** · 45k chars | 1,177 ms · 2k chars |
+| Shop: search + 3 filters | **29 ms** · 1 call | 616 ms | 838 ms · 4 calls |
+| 2-page flow + JS alert | **34 ms** | ✗ alert message lost | 922 ms |
+| Dynamic page (fetch) | **30 ms** | 83 ms | 600 ms |
+| Read 5 articles | **169 ms** · 8k chars | 1,621 ms · 258k chars | 1,131 ms · 8.6k chars |
+| 2 pages, every book | **192 ms** | 227 ms | 846 ms |
+| Wikipedia: search + read | 917 ms · 4.7k chars | **842 ms** · 45k chars | 1,184 ms · 2k chars |
 
-To be fair: when the site's own network time dominates (Wikipedia, remote pagination), the three tools are
-within ±30% of each other from one run to the next, and agent-browser sometimes wins.
+To be fair:
+- On the shop, part of the gap comes from the demo's 300 ms debounce timer: domlite fires timers ≤ 1 s set by
+  an action at once (the page clock moves forward accordingly), the others actually wait for it.
+- When the site's own network time dominates (Wikipedia, remote pagination), the three tools are within ±30% of
+  each other from one run to the next, and agent-browser sometimes wins.
+
+Correctness is tested apart from speed: 45 trap pages (`bench/pieges.py`) and random action sequences checked
+against the page's real state (`bench/fuzz.py`, ~2,400 episodes with no discrepancy).
 Methodology and every result: [BENCHMARK.md](BENCHMARK.md).
 
 ## Tools and actions
@@ -222,7 +230,7 @@ and gets back only what changed.
 Playwright MCP sends an accessibility snapshot after each step and the agent usually needs 4 to 10 tool calls
 for a task. domlite runs the whole task (fill, select, tick, click, change page, read) in one `act` call, waits
 on real events instead of fixed delays, and returns a few thousand characters. Measured on the same machine:
-19 to 27× faster on dynamic pages, see [BENCHMARK.md](BENCHMARK.md).
+3 to 27× faster than the best competitor on interactive pages, see [BENCHMARK.md](BENCHMARK.md).
 
 **How is it different from agent-browser?**
 agent-browser is a CLI that the agent calls step by step. domlite batches steps, keeps `alert()` messages,
@@ -259,7 +267,8 @@ Yes, MIT license, commercial use included.
 ## Contributing
 
 Issues and pull requests are welcome. Before a pull request, build with `cargo build --release` and run
-`python3 bench/pieges.py`: every trap page in `demo/pieges/` must still pass.
+`python3 bench/pieges.py`: every trap page in `demo/pieges/` must still pass. `python3 bench/fuzz.py` plays
+random action sequences and checks the page's real state after each one.
 
 ## License
 

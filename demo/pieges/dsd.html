@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>DSD</title>
+<site-header><template shadowrootmode="open"><nav><a href="#connexion">Se connecter</a><button onclick="this.textContent='Thème sombre'">Changer le thème</button></nav></template></site-header>
+<ul><li class=story><a href="#u">alice</a> <a href="#item1">3 hours ago</a> | <a href="#item1">45 comments</a> — 95 points</li>
+<li class=story><a href="#u2">bob</a> <a href="#item2">1 hour ago</a> | <a href="#item2">12 comments</a> — 10 points</li>
+<li class=story><a href="#p"><img alt="Affiche de Dune" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width=40 height=40></a><a href="#p">Dune</a> — film</li></ul>
+<ui-button id=run>Exécuter</ui-button><ui-link href="#doc">Documentation</ui-link><p id=r2></p>
+<script>
+customElements.define('ui-button', class extends HTMLElement { constructor() { super(); const s = this.attachShadow({ mode: 'closed' }); s.innerHTML = '<button part=b><span class=icon></span><slot></slot></button>'; s.querySelector('button').onclick = () => { document.getElementById('r2').textContent = 'lancé'; }; } });
+customElements.define('ui-link', class extends HTMLElement { constructor() { super(); const s = this.attachShadow({ mode: 'open' }); s.innerHTML = '<span id=lab><slot></slot></span><a aria-labelledby=lab href="' + this.getAttribute('href') + '">→</a>'; } });
+</script>

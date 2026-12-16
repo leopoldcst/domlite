@@ -33,6 +33,9 @@ Each line is `[id] role "label"`, then the state:
 
 ## Header and messages
 
+`act` starts with `✓ n/n` (all actions done), `✗` (an action failed: the line below says which and why) or
+`⚠ k/n` (a navigation made the remaining actions' ids stale: they were not run, re-run them on the new page).
+
 The header gives the title, URL, element count, scroll position, `HTTP 404` when relevant, the focused
 element and any **open modal**. `role=alert/status` messages and `alert()` show up as `! …` lines.
 

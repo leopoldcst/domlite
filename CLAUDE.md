@@ -16,6 +16,8 @@ python3 bench/ab.py <ancien_binaire> <nouveau_binaire> --sites   # A/B même mod
 python3 bench/rivals.py <node_modules>    # vs agent-browser et @playwright/mcp (npm install agent-browser @playwright/mcp)
 python3 bench/tasks.py                    # 10 tâches complexes sur de vrais sites, 1 appel chacune, vérifiées
 python3 bench/repeat.py                   # tâche répétée sur une liste : 1 appel par tâche vs liste en 1 appel
+python3 bench/pieges.py [binaire]         # 45 pages pièges (demo/pieges/), état réel de la page vérifié : doit rester 45/45 (ports : PIEGES_WEB, PIEGES_API) (PIEGES_SEUL="nom" PIEGES_N=5 : un cas, répété)
+python3 bench/fuzz.py [binaire] [n] [graine]  # actions aléatoires : index du cache = rescan, fill/check/select reflétés, aucune erreur interne
 DOMLITE_TRACE=1 ./target/release/domlite serve                # durée de chaque phase sur stderr (aller/js/retour des appels, settle par motif, scan, read)
 DOMLITE_CHROME_ARGS="--flag ..." ./target/release/domlite serve  # options Chromium en plus (essais)
 ```

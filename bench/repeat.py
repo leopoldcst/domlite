@@ -30,8 +30,13 @@ R2 = dict(
 def call(tool, args):
     req = urllib.request.Request(f"http://127.0.0.1:{PORT}/{tool}?format=text", data=json.dumps(args).encode())
     t = time.perf_counter()
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return r.read().decode(), time.perf_counter() - t
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return r.read().decode(), time.perf_counter() - t
+    except urllib.error.HTTPError as e:  # erreur du moteur (navigation échouée…) : comptée comme échec, message gardé
+        body = e.read().decode()
+        print(f"  ! {tool} : HTTP {e.code} {body[:200]}")
+        return body, time.perf_counter() - t
 
 
 def bind(actions, s):

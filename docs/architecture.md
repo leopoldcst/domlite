@@ -51,6 +51,11 @@ CHROMIUM (chrome-headless-shell preferred)
   `fill` on a read-only field fails immediately.
 - Waiting tracks timers ≤ 1 s created by the action and requests < 2 s; slower rendering is picked up with
   `wait text` or `observe`.
+- Content a page renders with timers **after** its `load` event (Bing's feed, a TinyMCE editor on a cold cache)
+  is not waited for by `goto`: it appears in the next call's answer. A page that is still blank after loading (anti-bot challenge that redirects
+  in JS) is waited for, 5 s at most.
+- The cookie auto-decline never clicks a "pay or accept" button ("Refuser et s'abonner"): the banner stays open
+  and the answer says so.
 - When the site itself is slow (e.g. Wikipedia's search engine, ~400 ms), it sets the floor.
 - Ids restart from 1 on every new page (the `# title — url` header says so).
 - The server shuts down cleanly on SIGTERM / Ctrl+C (Chromium and temporary profile included); on Linux,
